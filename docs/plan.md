@@ -6,6 +6,10 @@ Source: [Knowit_Development_Plan.pdf](Knowit_Development_Plan.pdf), all 12 pages
 
 Add email and Google sign-in, signup confirmation and password recovery, persistent sessions, protected workspaces, profile editing, and TOTP MFA for privileged administrators. Phase 4 adds only a minimal administrator entry. Phase 4.1 owns the full admin interface. Hosted rollout and write tests require separate approvals. [Authentication guide](authentication.md)
 
+## Phase 4.1 administration boundary
+
+Build the dedicated admin workspace for aggregate metrics, account search and status changes, announcements, database and provider monitoring, activity logs, and enforced maintenance. Privileged reads and writes require an active administrator with MFA. Private study data remains owner-only, and future feature flags and AI resource controls will be wired as their features ship. [Admin guide](admin.md)
+
 ## Phase 3.1 administrative database boundary
 
 Add database authorization for `user` and `admin`, account suspension and restoration, administrative activity logs, system settings, and platform announcements. Preserve the original user-owned schema and its privacy guarantees. Admin promotion is manual through trusted SQL. Remote migrations and authentication require approval. [Admin design and rollout](admin.md)

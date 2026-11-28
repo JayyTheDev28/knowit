@@ -7,6 +7,7 @@ import { Button, LinkButton } from '../components/ui/Button'
 import { Dialog } from '../components/ui/Dialog'
 import { SignOutButton } from '../auth/AuthUI'
 import { useAuth } from '../auth/auth-context'
+import { WorkspaceAnnouncements } from '../components/WorkspaceAnnouncements'
 
 function AccountNavigation() {
   const { account } = useAuth()
@@ -51,7 +52,7 @@ export default function AppLayout() {
           <MobileNavigation key={location.pathname} />
         </div>
       </header>
-      <main id="main-content" tabIndex={-1} className="container-width py-8 sm:py-10"><Outlet /></main>
+      <main id="main-content" tabIndex={-1} className="container-width py-8 sm:py-10"><WorkspaceAnnouncements /><Outlet /></main>
     </div>
   </>
 }

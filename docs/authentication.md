@@ -28,7 +28,7 @@ Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` to the same authoriz
 
 Login and registration use **Continue with Google**, with Google's approved brand mark and Supabase's standard Google identity scopes. Review the provider setup under Supabase **Authentication → Sign In / Providers → Google**, including enabled status and the Web OAuth client credentials. Edit scopes or request consent changes only if they are needed. In Google Cloud, confirm the OAuth client's project and audience. A consent screen in testing mode may limit sign-in to configured test users. Verify publishing status before releasing to a broader audience. Supabase handles supported identity linking. Google email and profile data grant no Knowit privileges. [Supabase Google setup](https://supabase.com/docs/guides/auth/social-login/auth-google) · [Google branding](https://developers.google.com/identity/branding-guidelines)
 
-The public Auth endpoint now reports Google enabled, and OAuth initiation redirects to Google. Verify the configured Site URL, redirect allowlist, SMTP and email templates in the dashboard. The current Cloudflare build blocks end-to-end testing. [Hosted verification](progress.md#phase-4-hosted-verification)
+The public Auth endpoint reports Google enabled, and OAuth initiation redirects to Google. The live Cloudflare build serves the Phase 4 login and callback routes. The owner confirmed their production account setup and MFA enrollment. Verify the configured Site URL, redirect allowlist, SMTP and email templates in the dashboard if a hosted flow fails. [Hosted verification](progress.md#phase-4-hosted-verification)
 
 Cloudflare keeps branch `main`, root `web`, build command `npm run build`, output `dist`, and the existing Node pin. Set the public variables for the intended environment. Keep the default SPA fallback and stable production callback URL. The production host served HTML for both `/` and `/auth/callback`; this confirms fallback only. [Deployment guide](deployment.md)
 
@@ -53,7 +53,7 @@ Sign out revokes the browser's current Supabase session with local scope and cle
 | `/app`, `/app/library`, `/app/reviewers/new`, `/app/study`, `/app/study/session` | Active account study space and existing shells |
 | `/app/planner`, `/app/bookmarks`, `/app/progress`, `/app/achievements`, `/app/settings` | Active account pages, including real profile settings |
 | `/auth/mfa` | Active admin with insufficient assurance |
-| `/admin` | Active admin with database-confirmed AAL2 |
+| `/admin` and its child routes | Active admin with database-confirmed AAL2. See [admin routes](admin.md#workspace-routes) |
 
 ## Email sign-up, confirmation, and recovery
 
@@ -80,11 +80,11 @@ Admin MFA uses Supabase TOTP enrollment, factor discovery, challenge and verific
 
 ## Deployment and manual verification
 
-1. The linked production migration and its function and policy catalog have been verified. Publish the reviewed Phase 4 frontend through the existing Cloudflare workflow when authorized. The frontend requires `account_access()`.
+1. The linked production migration and its function and policy catalog have been verified. The Phase 4 frontend is live on Cloudflare and uses the linked project.
 2. In Supabase and Google Cloud, verify the settings above. Confirm Google is enabled for the linked project before testing. Publish via the existing GitHub/Cloudflare Pages process only when authorized.
 3. For Google, open `/login` at localhost and at the approved production origin. Choose **Continue with Google**, complete Google's UI yourself, and verify return to Knowit, profile access, and ordinary role. Repeat as a returning user. Cancel once and check feedback. Verify a hard refresh, sign-out and back navigation.
 4. With approval for hosted test writes and emails, use `/register` with an authorized mailbox. Check the instructions, resend cooldown, and received confirmation link. Verify login before and after confirmation. Use **Forgot password**, open the email, reset the password, then sign in with the new password. Try a used reset link and verify rejection. Check no extra profile was created.
 5. Follow the [owner role instructions](admin.md#manually-assign-the-platform-owner-role) only when you authorize promotion. Reload `/admin`, enroll a factor, enter the current code, then verify the admin page. Sign out and sign in again to test a returning challenge. Use an approved ordinary session to verify denial. Hosted AAL1/AAL2 database checks and fixture cleanup also require approval.
 6. Verify responsive layouts, keyboard and screen-reader behavior, private route refresh, dark/light/system themes, and reduced motion on the deployed build. Run local regressions with `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build`, and `npm.cmd run test:browser` from `web`. Run SQL suites against a disposable database with all four migrations.
 
-Production MFA policies are deployed. Signed-in AAL1 and AAL2 behavior, Google consent and session exchange, email delivery, MFA recovery, and owner enrollment remain pending. Phase 4.1 remains outside this release.
+Production MFA policies are deployed and the owner confirmed role assignment and enrollment. Email delivery and MFA recovery remain manual checks. Phase 4.1 production rollout has separate [acceptance checks](admin.md#phase-41-rollout-and-manual-checks).

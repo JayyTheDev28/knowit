@@ -9,7 +9,8 @@ Phase 3.1 adds four administrative tables without editing the Phase 3 migration.
 | [`20261128000100_database_foundation.sql`](../supabase/migrations/20261128000100_database_foundation.sql) | Eight core user-owned tables, relationships, grants, and owner policies |
 | [`20261128000200_admin_foundation.sql`](../supabase/migrations/20261128000200_admin_foundation.sql) | User roles and account status, system settings, announcements, audit log, status RPC, and active-account RLS |
 | [`20261128000300_automatic_profile_provisioning.sql`](../supabase/migrations/20261128000300_automatic_profile_provisioning.sql) | Auth signup trigger and idempotent backfill for missing profiles. Applied to production and verified locally and on the hosted project |
-| [`20261128000400_admin_mfa.sql`](../supabase/migrations/20261128000400_admin_mfa.sql) | Caller-only `account_access()` RPC and signed AAL2 requirement for privileged admin RLS and account status changes. Deployed and verified through catalog and anonymous API checks. Signed-in verification remains pending |
+| [`20261128000400_admin_mfa.sql`](../supabase/migrations/20261128000400_admin_mfa.sql) | Caller-only `account_access()` RPC and signed AAL2 for existing admin operations. Deployed. Owner confirmed production promotion and MFA enrollment |
+| [`20261128000500_admin_workspace.sql`](../supabase/migrations/20261128000500_admin_workspace.sql) | AAL2-protected overview, directory, account detail, and resource RPCs. Enforced workspace maintenance. Local verification passed. Pending production approval |
 
 ## Tables and relationships
 
@@ -78,7 +79,7 @@ supabase migration list --remote
 supabase db push --dry-run --remote
 ```
 
-If the CLI prompts for the database password, enter it interactively. A fresh project should list all four migrations in order. Knowit's linked production ledger matches the first three versions. The Phase 4 dry run listed only `20261128000400_admin_mfa.sql`, with no seeds or roles. It reports pending files without executing SQL. If the ledger differs from the expected state, reconcile it before continuing. Use `--remote` with a current CLI. [Supabase migration workflow](https://supabase.com/docs/guides/local-development/cli-workflows)
+If the CLI prompts for the database password, enter it interactively. A fresh project should list all five migrations in order. Knowit's production dry run listed only `20261128000500_admin_workspace.sql`, with no seeds or roles. It reports pending files without executing SQL. Resolve unexpected ledger entries before continuing. Use `--remote` with a current CLI. [Supabase migration workflow](https://supabase.com/docs/guides/local-development/cli-workflows)
 
 After explicit approval, apply the reviewed migration and confirm the history:
 
@@ -87,7 +88,7 @@ supabase db push --remote
 supabase migration list --remote
 ```
 
-Confirm all four versions appear in both histories after the approved Phase 4 rollout. Verify the account access RPC, the AAL2 requirements, the private routine search paths and grants, and continued RLS on all 12 tables. Request separate approval before hosted account or MFA tests. Run SQL isolation suites against a disposable local or staging database.
+Confirm all five versions appear in both histories after the approved Phase 4.1 rollout. Verify private routine search paths and grants, continued RLS on all 12 tables, and the maintenance policies before publishing the matching frontend. Request separate approval before hosted account or data-changing tests. [Manual rollout checks](admin.md#phase-41-rollout-and-manual-checks)
 
 ## Re-run the local isolation suite
 
@@ -99,9 +100,10 @@ psql -X -v ON_ERROR_STOP=1 -d 'postgresql://postgres:postgres@127.0.0.1:54322/po
 psql -X -v ON_ERROR_STOP=1 -d 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -f supabase/tests/admin_isolation.sql
 psql -X -v ON_ERROR_STOP=1 -d 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -f supabase/tests/profile_provisioning.sql
 psql -X -v ON_ERROR_STOP=1 -d 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -f supabase/tests/admin_mfa.sql
+psql -X -v ON_ERROR_STOP=1 -d 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -f supabase/tests/admin_workspace.sql
 ```
 
-A fresh `supabase start` applies the local migrations. On an existing throwaway local stack, `supabase db push --local` on CLI v2 or `supabase db push` on CLI v3 applies pending migrations to the local target. Confirm that the target is local. The suites cover personal CRUD and isolation, admin authorization and audit protections, profile provisioning, and AAL1/AAL2 access. Verify all four migrations locally before reviewing a Phase 4 hosted dry run. [Supabase local and hosted commands](https://supabase.com/docs/guides/local-development/local-and-hosted-projects)
+A fresh `supabase start` applies the local migrations. On an existing throwaway local stack, `supabase db push --local` on CLI v2 or `supabase db push` on CLI v3 applies pending migrations to the local target. Confirm that the target is local. The suites cover personal CRUD and isolation, profile provisioning, administrative grants and audit protections, AAL1/AAL2 access, aggregate accuracy, and maintenance enforcement. [Supabase local and hosted commands](https://supabase.com/docs/guides/local-development/local-and-hosted-projects)
 
 ## Verification scope
 

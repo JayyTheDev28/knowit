@@ -22,17 +22,19 @@ declare
   routine record;
 begin
   for routine in
-    select p.oid, p.proname, p.prosecdef, p.proconfig
+    select p.oid, p.proname, p.prosecdef, p.proconfig, n.nspname
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'knowit_private' or (n.nspname = 'public' and p.proname in ('set_account_status','account_access'))
+    where n.nspname = 'knowit_private' or (n.nspname = 'public' and p.proname in (
+      'set_account_status', 'account_access', 'workspace_available', 'admin_overview', 'admin_users', 'admin_user_detail', 'admin_resources'))
   loop
     assert routine.proconfig = array['search_path=""'], routine.proname || ' lacks a fixed empty search_path';
     assert not has_function_privilege('anon', routine.oid, 'EXECUTE'), routine.proname || ' is executable by anon';
     assert not has_function_privilege('service_role', routine.oid, 'EXECUTE'), routine.proname || ' is executable by service_role';
     assert has_function_privilege('authenticated', routine.oid, 'EXECUTE') =
-      (routine.proname in ('account_is_active', 'account_is_admin', 'set_account_status', 'account_access')), routine.proname || ' has unexpected grants';
-    assert routine.prosecdef = (routine.oid not in ('public.set_account_status(uuid,text)'::regprocedure, 'public.account_access()'::regprocedure)
-      and routine.proname <> 'backfill_missing_profiles'),
+      (routine.proname in ('account_is_active', 'account_is_admin', 'set_account_status', 'account_access',
+        'workspace_available', 'admin_overview', 'admin_users', 'admin_user_detail', 'admin_resources')), routine.proname || ' has unexpected grants';
+    assert routine.prosecdef = (routine.nspname = 'knowit_private'
+      and routine.proname not in ('backfill_missing_profiles', 'require_admin')),
       routine.proname || ' has unexpected security mode';
   end loop;
 end;
@@ -160,7 +162,8 @@ begin
 end;
 $$;
 
-update public.system_settings set maintenance_mode = true, feature_flags = '{"library": true}';
+-- Keep the workspace open for the publication and suspension scenarios below.
+update public.system_settings set feature_flags = '{"library": true}';
 insert into public.platform_announcements (title, body, status, visible_from, visible_until) values
   ('Visible', 'Publication body', 'published', now() - interval '1 minute', null),
   ('Future', 'Future body', 'published', now() + interval '1 day', null),

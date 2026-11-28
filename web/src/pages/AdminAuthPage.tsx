@@ -1,4 +1,4 @@
-﻿import { useAuthAction } from '../auth/use-auth-action'
+import { useAuthAction } from '../auth/use-auth-action'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router'
 import { AuthFrame, SignOutButton } from '../auth/AuthUI'
@@ -90,12 +90,5 @@ export function SuspendedPage() {
     ? 'This account cannot access the study space while suspended. If your access has been restored, check your status again.'
     : 'Knowit could not verify your account status. You can retry or sign out.'}>
     <div className="flex flex-wrap gap-3"><Button variant="secondary" onClick={auth.reload}>Check account status</Button><SignOutButton /></div>
-  </AuthFrame>
-}
-
-export function AdminPage() {
-  return <AuthFrame title="Knowit administration" text="Your administrator access and multi-factor verification are confirmed.">
-    <p>The full administration workspace is planned for Phase 4.1.</p>
-    <div className="mt-5 flex flex-wrap gap-3"><LinkButton variant="secondary" to="/app">Back to study space</LinkButton><SignOutButton /></div>
   </AuthFrame>
 }

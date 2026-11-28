@@ -16,7 +16,14 @@ import StudySessionPage from './pages/StudySessionPage'
 import { GuestOnly, RequireAccount } from './auth/AuthGuards'
 import AuthCallbackPage from './pages/AuthCallbackPage'
 import { EmailLinkPage, ResetPasswordPage } from './pages/PasswordPages'
-import { AdminPage, MfaPage, SuspendedPage } from './pages/AdminAuthPage'
+import { MfaPage, SuspendedPage } from './pages/AdminAuthPage'
+import { AdminLayout } from './admin/AdminLayout'
+import { AdminOverviewPage } from './admin/AdminOverviewPage'
+import { AdminUsersPage, AdminUserDetailPage } from './admin/AdminUsersPage'
+import { AdminAnnouncementsPage } from './admin/AdminAnnouncementsPage'
+import { AdminResourcesPage } from './admin/AdminResourcesPage'
+import { AdminActivityPage } from './admin/AdminActivityPage'
+import { AdminSettingsPage } from './admin/AdminSettingsPage'
 
 export default function App() {
   return (
@@ -33,13 +40,23 @@ export default function App() {
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/auth/suspended" element={<SuspendedPage />} />
-          <Route element={<RequireAccount admin />}>
-            <Route path="/admin" element={<AdminPage />} />
-          </Route>
           <Route element={<RequireAccount mfa />}>
             <Route path="/auth/mfa" element={<MfaPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
+        </Route>
+        <Route element={<RequireAccount admin />}>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminOverviewPage key="overview" />} />
+            <Route path="users" element={<AdminUsersPage />} />
+            <Route path="users/:userId" element={<AdminUserDetailPage />} />
+            <Route path="analytics" element={<AdminOverviewPage key="analytics" analytics />} />
+            <Route path="announcements" element={<AdminAnnouncementsPage />} />
+            <Route path="resources" element={<AdminResourcesPage />} />
+            <Route path="activity" element={<AdminActivityPage />} />
+            <Route path="settings" element={<AdminSettingsPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
         </Route>
         <Route element={<RequireAccount />}>
         <Route path="/app" element={<AppLayout />}>

@@ -498,6 +498,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_overview: { Args: { p_days: number }; Returns: Json }
+      admin_resources: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_user_detail: { Args: { p_user_id: string }; Returns: Json }
+      admin_users: {
+        Args: { p_search: string; p_role: string; p_status: string; p_sort: string; p_offset: number; p_limit: number }
+        Returns: Json
+      }
+      workspace_available: { Args: Record<PropertyKey, never>; Returns: boolean }
       account_access: {
         Args: Record<PropertyKey, never>
         Returns: { role: string; status: string; admin_ready: boolean }[]

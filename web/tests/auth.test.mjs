@@ -4,7 +4,7 @@ import { authMessage, normalizeName, parseCallback, safeReturn, validName } from
 import { readSupabaseConfig } from '../src/lib/supabase-config.ts'
 
 test('return paths stay in the workspace or administration', () => {
-  for (const valid of ['/app', '/app/study/session', '/admin']) assert.equal(safeReturn(valid), valid)
+  for (const valid of ['/app', '/app/study/session', '/admin', '/admin/users', '/admin/users/10000000-0000-4000-8000-000000000001']) assert.equal(safeReturn(valid), valid)
   for (const unsafe of ['//example.com', 'https://example.com', '/\\example.com', '/app/../logout', '/app/%2f%2fexample.com', '/app?returnTo=https://example.com', '/admin/roles', '/auth/callback', null]) {
     assert.equal(safeReturn(unsafe), '/app', String(unsafe))
   }

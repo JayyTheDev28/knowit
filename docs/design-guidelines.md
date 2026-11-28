@@ -96,6 +96,16 @@ The proposed brand palette is a planning baseline, not a requirement that every 
 
 Use accessible contrast, visible focus indicators, keyboard navigation, and reduced-motion options. The mandatory restrictions above override earlier illustrative dashboard and card-heavy mockups. Avoid numbered UI sections, repetitive bento grids, everything-in-a-card layouts, decorative icons and badges, excessive spacing, oversized type, shadows, and rounding. Data and feedback must be genuine and purposeful.
 
+## Visual direction for current and future interfaces
+
+- Use soft lavender to distinguish selected navigation, active controls, and supporting surfaces. A subtle lavender-to-neutral gradient may define a small section or header when it clarifies hierarchy. In dark mode, use muted tones and check contrast across the full gradient.
+- Keep layouts compact and organized. Use consistent corner radii on controls and panels, and reserve layered depth for menus, dialogs, and sections that need separation. Keep dense tables, forms, and reading areas on stable surfaces.
+- Preserve the same hierarchy and actions on desktop and mobile. On smaller screens, use compact menus and let tables scroll within their own regions when necessary.
+- Use the existing motion tokens for menu transitions, confirmation feedback, and control interactions. Respect both system and application reduced-motion settings.
+- Use only the original two-cat SVG and PNG. Mockup statistics and unfinished features are illustrative. Show measured values with clear labels and time ranges. Where monitoring data is unavailable, say so.
+
+In administration, use an active sidebar highlight and a single subtle lavender gradient on the overview header. Use open sections for totals and settings, and reserve compact bordered surfaces for charts and tables. Pair each chart with labeled, keyboard-accessible data. Keep account actions inside the account detail page and confirm changes before applying them.
+
 ## Phase 1 application (historical)
 
 The temporary home uses a light neutral surface, compact system sans-serif typography, restrained purple, left-aligned content, a subtle separator, and no motion or invented statistics. The fallback route offers a keyboard-accessible Return home action. The home is an initialization notice, not a library empty state; no unavailable creation/study action is presented.

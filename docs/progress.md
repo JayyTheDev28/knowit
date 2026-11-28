@@ -4,7 +4,22 @@ Updated: 2026-11-28 (Asia/Shanghai).
 
 ## Current scope
 
-**Phase 4's backend is deployed. Hosted sign-in is blocked by the Cloudflare preview build.** All four local and remote migrations match. Supabase offers Google OAuth, and the live website still serves the earlier frontend. Phase 4.1 remains deferred.
+**Phase 4.1 is implemented locally and awaits production rollout.** The owner confirmed Phase 4 production administrator assignment and MFA enrollment. Cloudflare continues to serve the Phase 4 build. The linked Supabase dry run listed only `20261128000500_admin_workspace.sql`, with no seeds or roles.
+
+### Phase 4.1 administration
+
+- Added seven admin destinations with database-backed totals and UTC trends, paginated account directory and audit search, user detail and confirmed status actions, announcement publishing and ordinary workspace delivery, resource counts and provider links, and audited maintenance mode. Existing feature flags are read-only in the interface until they have consumers. AI usage and provider-reported quotas remain unavailable in the application.
+- The fifth migration adds four scoped administrator RPCs and a workspace availability check. The existing AAL2, suspension, ownership and audit rules remain in force. Maintenance restricts ordinary workspace reads and writes at RLS while active AAL2 administrators retain access to settings. The original migrations and brand assets were preserved.
+- The image attachment was not present in the available files. The interface follows the written mockup direction and existing design guidelines. [Admin routes and rollout checklist](admin.md#phase-41-rollout-and-manual-checks)
+- ESLint, TypeScript, four auth unit tests, the Vite build, and Chromium passed. Chromium used simulated Auth and Data API responses for signed-in behavior. All five PostgreSQL suites passed locally with Auth claims simulated and fixtures rolled back. Vite still warns that the main JavaScript chunk exceeds 500 kB.
+
+| Phase 4.1 files | Inventory |
+| --- | --- |
+| Database | Added `supabase/migrations/20261128000500_admin_workspace.sql` and `supabase/tests/admin_workspace.sql`. Updated `supabase/tests/admin_isolation.sql`. |
+| Admin workspace | Added `web/src/admin/AdminLayout.tsx`, `AdminOverviewPage.tsx`, `AdminUsersPage.tsx`, `AdminAnnouncementsPage.tsx`, `AdminResourcesPage.tsx`, `AdminActivityPage.tsx`, `AdminSettingsPage.tsx`, `AdminUI.tsx`, `admin-data.ts`, and `admin-types.ts`. |
+| Shared frontend | Added `web/src/components/WorkspaceAnnouncements.tsx` and `web/src/styles/admin.css`. Updated `web/src/App.tsx`, `index.css`, `auth/AuthGuards.tsx`, `auth/AuthProvider.tsx`, `auth/auth-context.ts`, `auth/auth-utils.ts`, `layouts/AppLayout.tsx`, `lib/database.types.ts`, and `pages/AdminAuthPage.tsx`. |
+| Browser and unit tests | Updated `web/tests/auth.test.mjs`, `web/tests/browser.mjs`, and `web/tests/fixtures/auth-mock.mjs`. |
+| Documentation | Updated `AGENTS.md` and `docs/admin.md`, `authentication.md`, `database.md`, `design-guidelines.md`, `plan.md`, and `progress.md`. |
 
 ### Phase 4 hosted verification
 
@@ -12,10 +27,10 @@ Updated: 2026-11-28 (Asia/Shanghai).
 | --- | --- |
 | Migration and database enforcement | The linked ledger includes `20261128000400_admin_mfa.sql`. All four affected functions match the local definitions, security modes, fixed empty search paths, and execution grants. The existing RLS, constraints, grants, and audit triggers match the earlier catalog baseline. Six retained application audit entries are present. |
 | Anonymous Data API access | `account_access()` and `set_account_status()` both returned HTTP 401 / `42501`. Requests targeting `knowit_private` returned HTTP 406 / `PGRST106`. |
-| Supabase Auth | Public settings report Google and email enabled, signup enabled, and email confirmation required. Google authorization initiation from both the production and localhost callback URLs returned HTTP 302 to Google with the expected Supabase callback and `email profile` scopes. Provider consent, redirect allowlist behavior after consent, and session exchange remain unverified. |
-| Cloudflare frontend | The live bundle lacks Phase 4 Auth code and the linked Supabase configuration. Fresh Chromium confirmed that `/login` still shows disabled controls, `/app/settings` loads the preview shell, and `/auth/callback` renders the application’s fallback page. The live HTML also lacks the absolute sharing image URL. |
+| Supabase Auth | Public settings report Google and email enabled, signup enabled, and email confirmation required. Google authorization initiation from both the production and localhost callback URLs returned HTTP 302 to Google with the expected Supabase callback and `email profile` scopes. Clicking the live Google button reached that redirect in Chromium. Provider consent, redirect behavior after consent, and session exchange remain unverified. |
+| Cloudflare frontend | The live bundle contains Phase 4 Auth, matches the linked Supabase project and its publishable key, and serves an absolute sharing image URL. Fresh Chromium verified enabled Google and password controls on `/login`, anonymous redirects from `/app/settings` and `/admin`, cancellation feedback on the callback, and denial of password reset without a verified recovery session. |
 
-Publish the reviewed Phase 4 build with the two public Supabase build variables and `KNOWIT_SITE_ORIGIN`. Then verify Google sign-in and sign-out, email confirmation and recovery, and hosted authorization as an ordinary user and an administrator at AAL1 and AAL2. The hosted project currently has no administrator. Account creation, email sends, promotion, and MFA enrollment require separate approval. [Manual verification](authentication.md#deployment-and-manual-verification) · [Owner setup](admin.md#manually-assign-the-platform-owner-role)
+The initial check preceded the owner's promotion. The owner subsequently confirmed production authentication, permanent role assignment, and MFA enrollment. Email confirmation and recovery delivery remain unverified. [Manual verification](authentication.md#deployment-and-manual-verification) · [Owner setup](admin.md#manually-assign-the-platform-owner-role)
 
 ## Phase 4 implementation and local verification
 

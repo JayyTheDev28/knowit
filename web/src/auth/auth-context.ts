@@ -4,7 +4,7 @@ import type { Database } from '../lib/database.types'
 
 export type Profile = Database['public']['Tables']['profiles']['Row']
 export type Access = { role: 'admin' | 'user'; status: 'active' | 'suspended'; admin_ready: boolean }
-export type Account = { access: Access; profile: Profile | null }
+export type Account = { access: Access; profile: Profile | null; workspaceAvailable: boolean | null }
 export type AuthState = {
   session: Session | null
   initializing: boolean

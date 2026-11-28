@@ -1,4 +1,4 @@
-const workspacePaths = /^\/(?:admin|app(?:\/[a-z0-9-]+)*)\/?$/
+const workspacePaths = /^\/(?:admin(?:\/(?:users(?:\/[a-f0-9-]{36})?|analytics|announcements|resources|activity|settings))?|app(?:\/[a-z0-9-]+)*)\/?$/
 
 export function safeReturn(value: unknown) {
   return typeof value === 'string' && workspacePaths.test(value) ? value : '/app'

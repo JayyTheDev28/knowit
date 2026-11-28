@@ -67,13 +67,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return
       }
       const { role, status, admin_ready } = row
-      const account: Account = { access: { role, status, admin_ready }, profile: null }
+      const account: Account = { access: { role, status, admin_ready }, profile: null, workspaceAvailable: null }
       if (status === 'suspended') { finish(account); return }
-      const profile = await client.from('profiles').select('*').eq('id', accountId).abortSignal(abort.signal).maybeSingle()
+      const [profile, availability] = await Promise.all([
+        client.from('profiles').select('*').eq('id', accountId).abortSignal(abort.signal).maybeSingle(),
+        client.rpc('workspace_available').abortSignal(abort.signal),
+      ])
       if (profile.error) {
         finish(null, 'Knowit could not load your profile. Try again.')
       } else {
-        finish({ ...account, profile: profile.data })
+        finish({
+          ...account, profile: profile.data,
+          workspaceAvailable: availability.error || typeof availability.data !== 'boolean' ? null : availability.data,
+        })
       }
     }
     void load().catch(() => finish(null, 'Knowit could not connect. Try again.'))

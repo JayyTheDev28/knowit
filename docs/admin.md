@@ -1,6 +1,6 @@
 # Knowit administration
 
-Phase 3.1 added the administrator database foundation. Phase 4 introduces a minimal `/admin` entry and Supabase TOTP setup and verification. The full administration screens are planned for Phase 4.1.
+Phase 4.1 adds Knowit’s administration workspace. It builds on the existing role, suspension, audit, and Supabase TOTP foundations. The Phase 4.1 migration and frontend have passed local checks and await production rollout.
 
 ## Roles and permissions
 
@@ -12,23 +12,23 @@ The separate Phase 3 profile correction creates the profile from the same Auth U
 | --- | --- | --- |
 | Personal profiles, reviewers, and study data | Own rows only | Own rows only |
 | Platform announcements | Read published announcements within their visibility window | Read all, create, edit, publish, and archive |
-| Account list | — | Read role, status, UUID, and timestamps only |
+| Account list | — | Read account ID, role, status, display name, email, primary provider, registration and last sign-in |
 | Account suspension and restoration | — | Change ordinary accounts through the database RPC |
-| System settings | — | Read and update maintenance and feature flags |
+| System settings | — | Change maintenance mode, review stored feature flags |
 | Administrative activity log | — | Read |
 | Assign or revoke admin roles | — | Trusted database operation only, outside the app |
 
-Anonymous visitors and suspended accounts cannot access protected table data. Suspension blocks subsequent database reads and writes even with a still-valid Auth token. It does not revoke the token, block access to public static pages, or erase data already downloaded. Platform maintenance is stored as configuration. Product-wide maintenance enforcement and a public-safe status endpoint are future work.
+Anonymous visitors and suspended accounts cannot access protected table data. Suspension blocks subsequent database reads and writes even with a still-valid Auth token. Maintenance applies to ordinary workspace data and profile changes, while sign-in, an active account’s own profile lookup, and the admin MFA path remain available. Active AAL2 administrators can turn maintenance off in System settings.
 
 ## Database enforcement
 
-Phase 4 adds an AAL2 requirement to the existing admin policies and status RPC. `account_access()` still lets a signed-in caller see their own role and status before MFA, including during suspension. Migration `20261128000400_admin_mfa.sql` is deployed. Catalog and anonymous-denial checks passed. Signed-in AAL1 and AAL2 tests remain pending. [Hosted verification](progress.md#phase-4-hosted-verification)
+Phase 4 adds an AAL2 requirement to the existing admin policies and status RPC. `account_access()` still lets a signed-in caller see their own role and status before MFA, including during suspension. Migration `20261128000400_admin_mfa.sql` is deployed. The owner confirmed production role assignment and MFA enrollment. [Hosted verification](progress.md#phase-4-hosted-verification)
 
 - All four new tables enable RLS. The original eight tables retain their owner policies and gain a restrictive active-account policy on all commands. An admin has no exception for another person’s reviewers, answers, or progress. [PostgreSQL policies](https://www.postgresql.org/docs/current/sql-createpolicy.html)
 - The database derives the caller from `auth.uid()` and resolves role and status from `user_roles`. Browser clients cannot write directly to that table. The `set_account_status(target_user_id, new_status)` RPC accepts only the target and proposed status. Its database implementation requires an active administrator and limits changes to existing ordinary accounts. The caller’s authorization row is locked during the operation. Repeating an already-applied status is a no-op.
 - `knowit_private` is outside Supabase’s exposed schemas and must stay that way. Its security-definer functions use an empty `search_path` and schema-qualified relations. `authenticated` can execute the caller-only policy checks and status operation. `anon`, `PUBLIC`, and `service_role` have no execution grants on these routines. The public RPC is a security-invoker wrapper. The signup and audit trigger functions are unavailable for direct client execution. [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) · [PostgreSQL function security](https://www.postgresql.org/docs/current/sql-createfunction.html)
 - Auditing runs in the same transaction as each role, status, settings, or announcement change. The trigger derives the actor from `auth.uid()` when a user session is present. A trusted SQL change without a user session records `source = 'database'` and no actor UUID. The log stores the event, subject ID, timestamp, and narrow metadata. It excludes announcement bodies, raw settings values, and Auth metadata. Application roles cannot insert, edit, delete, or truncate audit records. The database owner remains a trusted operator.
-- Keep privileged keys out of Vite and the browser. Future screens may use route guards for navigation, but checking roles and enforcing operations belongs to the database. Any later aggregate reporting must use narrowly scoped server-side queries that return summary results without exposing users’ study records.
+- The Phase 4.1 public analytics and directory RPCs are security-invoker wrappers. Their private implementations check the signed caller's active admin role and AAL2 before reading any data. The directory returns only its documented account fields and aggregate learning counts. RLS still protects individual study records. The existing status RPC and RLS-protected announcement and settings writes still use the existing audit triggers.
 
 ## Manually assign the platform owner role
 
@@ -57,18 +57,29 @@ Before promoting the owner, verify that the MFA migration has been applied to th
 4. Hard-refresh `/admin` to reload authorization. Choose **Set up an authenticator**, scan the QR code or enter the private setup key in your authenticator, then enter the current six-digit code. Confirm that `/admin` opens. Sign out and return to confirm the existing-factor challenge. With an approved ordinary account, verify that `/admin` shows access denied.
 5. Keep recovery and demotion with a trusted operator. To demote, verify the same UUID, set `role = 'user'`, and require `role = 'admin'` in the `WHERE` clause. Use supported Supabase factor management for a lost authenticator after verifying the account owner's identity. [Authentication guide](authentication.md)
 
-## Future routes and rollout
+## Workspace routes
 
-| Proposed route | Purpose |
+| Route | Purpose |
 | --- | --- |
-| `/admin` | Dashboard with authorized aggregate platform analytics |
-| `/admin/users` | Limited account list and suspension/restoration controls |
+| `/admin` | Current account and learning totals, registration and completion trends, recent audit entries |
+| `/admin/users`, `/admin/users/:userId` | Search and filter accounts, view account history and learning counts, suspend or restore ordinary accounts |
+| `/admin/analytics` | Registration, reviewer, question, and completion trends and account status distribution |
 | `/admin/announcements` | Draft, schedule, publish, and archive platform messages |
-| `/admin/settings` | System settings, maintenance mode, and feature controls |
-| `/admin/activity` | Read administrative activity records |
-| `/admin/ai-usage` | AI usage summaries and per-user limits after AI development |
+| `/admin/resources` | Measured database size and record counts, provider dashboard links, AI availability |
+| `/admin/settings` | Enforced maintenance mode and read-only stored feature flags |
+| `/admin/activity` | Search and filter immutable administrative activity records |
 
-First implement ordinary authentication and verify signed-in requests against the hosted policies. Then add admin navigation and the audited account, settings, and announcement workflows. Define the aggregate metrics and expose only the results needed by the dashboard. Add AI usage, quotas, and per-user limits with AI development. This migration creates no AI-specific tables.
+The reporting period uses UTC calendar days for 7 and 30 days, including today, and months for all time. Platform totals reflect existing rows. The sign-in count is based on each account’s last recorded sign-in. It measures sign-in recency. Account status remains a separate count. Database bytes measure the connected PostgreSQL database. Disk, network traffic, billing, and Cloudflare build usage are provider reports, which Knowit links to. [Supabase database size reference](https://supabase.com/docs/guides/platform/database-size)
+
+Announcements can be edited, previewed, scheduled, published, returned to draft, and archived. Archival preserves history. Only published announcements within their visibility window appear in the signed-in workspace. The study session screen stays focused. Flags currently have no feature consumers and remain read-only in the UI. AI usage and limits remain deferred to AI integration.
+
+## Phase 4.1 rollout and manual checks
+
+1. Review `20261128000500_admin_workspace.sql`. From the repository root run `supabase migration list --remote` and `supabase db push --dry-run --remote`. The dry run should show only the Phase 4.1 migration. After separate approval, apply it with `supabase db push --remote` and verify the ledger. Publish the reviewed frontend through the existing Cloudflare Pages workflow after the migration. [Deployment configuration](deployment.md)
+2. In a new session, visit `/admin` before and after entering MFA. Verify the redirect to MFA and that both Overview and direct links work after verification. Use an approved ordinary account to verify admin denial and the learning workspace.
+3. Compare overview totals to authorized database counts and switch among the three reporting ranges. Verify directory search, filter, sort and pagination. With approved fixtures, suspend and restore an ordinary account and check its existing session and the audit trail.
+4. Preview, publish, unpublish and archive an approved test announcement. Verify ordinary workspace visibility and audit entries. Test maintenance mode against an ordinary session in staging or an approved maintenance window, keep the AAL2 admin session available, and turn maintenance off afterward.
+5. Verify the desktop and mobile menus, dark and system themes, reduced motion, and keyboard focus. Use the provider dashboards to confirm provider-reported usage when needed.
 
 ## Production verification
 
