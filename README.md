@@ -2,7 +2,7 @@
 
 Knowit is a personal reviewer and study companion. The product is planned for a responsive website first and an Android app later, with one shared Supabase backend.
 
-The preview includes the official Knowit logo, a landing page, light, dark, and device themes, responsive layouts, a focused study layout, accessible controls, and optional motion. Phase 2.2 prepares the static frontend for Cloudflare Pages. Authentication, database work, reviewer persistence, study tools, AI, and mobile remain planned. The application routes are openly accessible previews.
+Knowit includes the official logo, a public landing page, light, dark, and device themes, responsive layouts, a focused study layout, accessible controls, and optional motion. Phase 4 introduces Supabase authentication, protected routes, profile settings, and administrator MFA. Reviewer persistence, study tools, AI, and mobile remain planned.
 
 ## Local development
 
@@ -16,11 +16,11 @@ npm.cmd run dev
 
 Open the address printed by Vite, normally <http://localhost:5173>. On macOS/Linux, or where PowerShell permits `npm.ps1`, use `npm` instead of `npm.cmd`. Using `npm.cmd` on Windows avoids changing the system execution policy.
 
-No environment file or backend account is required to explore the preview. Navigation, the landing example, and theme selection work. Account and reviewer forms are intentionally disabled and do not accept or send data.
+No environment file or backend account is required to use the landing page, study example, and theme selection. Email and Google sign-in and the protected workspace require a configured Supabase project and the Phase 4 migration. The reviewer editor remains a preview.
 
 ## Optional backend configuration
 
-When backend development begins, copy the template from inside `web/`:
+To configure a Supabase project, copy the template from inside `web/` if `.env.local` does not already exist:
 
 ```powershell
 Copy-Item .env.example .env.local
@@ -28,7 +28,7 @@ Copy-Item .env.example .env.local
 
 Set `VITE_SUPABASE_URL` to your project URL and `VITE_SUPABASE_PUBLISHABLE_KEY` to its public/publishable client key. A legacy public anon key also works in this key field. Restart Vite after editing environment variables. Do not use service-role keys, secret keys, database passwords, or Gemini credentials in the browser: Vite embeds `VITE_` values in the built app.
 
-`src/lib/supabase.ts` exposes `getSupabaseClient()`. It returns `null` when configuration is absent, incomplete, or the URL is malformed; otherwise it creates and caches a client on first use. The preview never calls it and makes no backend requests. Configuration alone does not verify connectivity, permissions, or the validity of a key. Future backend features must handle the unconfigured state and add authenticated access with RLS before using private records.
+`src/lib/supabase.ts` caches the browser client with PKCE and SDK session persistence. Vite refuses unsupported or privileged key formats before bundling. Run `npm.cmd run check:supabase` for a read-only connectivity check. See the [authentication guide](docs/authentication.md) for OAuth, email, MFA and manual verification, and the [database guide](docs/database.md) for migration approvals.
 
 ## Verification and production build
 
@@ -92,7 +92,7 @@ web/
     index.css      Tailwind import and base design tokens
   tests/           Browser checks and isolated development fixture
 shared/            Reserved for later shared TypeScript code
-supabase/          Reserved; no schema or functions yet
+supabase/          PostgreSQL migrations and local isolation checks
 docs/              Source PDFs, readable requirements, actual progress
 ```
 
@@ -104,6 +104,7 @@ Empty directories contain `.gitkeep` placeholders. Add implementations as needed
 - [Design guidelines](docs/design-guidelines.md): all source design rules and accessibility constraints.
 - [Progress](docs/progress.md): implementation status, checks, limitations, and deferred work.
 - [Deployment](docs/deployment.md): Cloudflare Pages setup and hosted verification.
+- [Database](docs/database.md): Phase 3 schema, RLS, and Supabase setup.
 - [Tailwind Vite integration](https://tailwindcss.com/docs/installation/using-vite), [React Router declarative setup](https://reactrouter.com/start/declarative/installation), and [Supabase client setup](https://supabase.com/docs/reference/javascript/initializing): official implementation references.
 
 Phase 2.2 covers local deployment preparation. The first Cloudflare Pages deploy and hosted verification are manual steps.

@@ -10,7 +10,7 @@ export default function LandingPage() {
         <h1 className="hero-heading max-w-xl">A personal space to study <span>what matters.</span></h1>
         <p className="mt-5 max-w-lg text-lg text-muted">Knowit is a personal reviewer being built around your notes, your questions, and the way you like to learn.</p>
         <div className="mt-7 flex flex-wrap items-center gap-3">
-          <LinkButton to="/app" size="large">Explore the preview</LinkButton>
+          <LinkButton to="/register" size="large">Create your account</LinkButton>
           <a className="btn btn-ghost btn-large" href="#approach">See the approach</a>
         </div>
         <p className="mt-4 text-sm text-muted">No account needed to explore. Study tools are still in development.</p>
@@ -52,7 +52,7 @@ export default function LandingPage() {
     <section className="container-width section-space">
       <div className="landing-next flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
         <div className="max-w-xl"><h2 className="text-2xl">Get a feel for your study space.</h2><p className="mt-3 text-muted">Look around the library, study area, and planner. Saving your own materials comes in a later update.</p></div>
-        <LinkButton to="/app/library" size="large" variant="secondary" className="shrink-0">Explore the library</LinkButton>
+        <LinkButton to="/app/library" size="large" variant="secondary" className="shrink-0">Open your library</LinkButton>
       </div>
     </section>
   </>

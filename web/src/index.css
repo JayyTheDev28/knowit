@@ -168,7 +168,6 @@
   .nav-link[aria-current='page']::after { opacity: 1; scale: 1; }
   .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 20; display: none; width: var(--sidebar-width); flex-direction: column; border-right: 1px solid var(--line); background: var(--panel); padding: 1.25rem; overflow-y: auto; }
   .sidebar-brand { border-bottom: 1px solid var(--line); padding: 0.125rem 0.25rem 1.125rem; }
-  .workspace-note { background: var(--warm-surface); color: var(--warm-ink); }
   .app-content { min-height: 100dvh; }
   .page-heading { margin-bottom: 2rem; max-width: 44rem; }
   .page-heading h1 { font-size: clamp(1.75rem, 3vw, 2.25rem); font-weight: 680; }
@@ -203,3 +202,37 @@
 }
 
 @keyframes spin { to { transform: rotate(360deg); } }
+.protected-content:not([hidden]) { display: contents; }
+
+.google-sign-in {
+  color: #1f1f1f;
+  background: #fff;
+  border-color: #747775;
+  border-radius: 4px;
+  font-family: Roboto, Arial, sans-serif;
+  font-weight: 500;
+  padding-inline: 12px;
+  min-height: 44px;
+}
+
+.google-sign-in:not(:disabled):hover {
+  background: #f8faff;
+  border-color: #747775;
+}
+
+.google-mark {
+  position: relative;
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  overflow: hidden;
+}
+
+.google-mark img {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  max-width: none;
+  inset: -10px;
+}

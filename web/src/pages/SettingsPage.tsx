@@ -3,10 +3,14 @@ import { PageHeading } from '../components/PageHeading'
 import { Checkbox, Select } from '../components/ui/Fields'
 import { useTheme } from '../context/theme-context'
 import { useToast } from '../context/toast-context'
+import { useAuth } from '../auth/auth-context'
+import { Button } from '../components/ui/Button'
+import { ProfileForm } from './ProfileForm'
 
 export default function SettingsPage() {
   const { preference, setPreference } = useTheme()
   const notify = useToast()
+  const { account, reload } = useAuth()
   const [reduceMotion, setReduceMotion] = useState(() => document.documentElement.dataset.motion === 'reduced')
   return <>
     <PageHeading title="Settings" description="Make your study space comfortable for you." />
@@ -29,6 +33,10 @@ export default function SettingsPage() {
         setReduceMotion(reduced)
       }} />
     </section>
-    <section className="border-t border-line py-7"><h2 className="text-xl">Account and study preferences</h2><p className="mt-3 max-w-2xl text-muted">Profile details, reminders, and other study preferences will be available when accounts and study tools are ready.</p></section>
+    <section className="grid gap-6 border-t border-line py-7 sm:grid-cols-2">
+      <div><h2 className="text-xl">Your profile</h2><p className="mt-3 max-w-sm text-sm text-muted">Choose the display name for your Knowit account.</p></div>
+      {account?.profile ? <ProfileForm key={account.profile.id} profile={account.profile} />
+        : <div><p role="status" className="mb-3">Your account profile is unavailable. Retry or contact support if the problem continues.</p><Button variant="secondary" onClick={reload}>Retry profile</Button></div>}
+    </section>
   </>
 }

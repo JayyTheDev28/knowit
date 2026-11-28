@@ -10,6 +10,9 @@ coverage/
 .env.*
 !.env.example
 *.local
+supabase/.temp/
+supabase/.branches/
+.env.local
 
 # Private database exports/backups
 *.dump

@@ -5,6 +5,16 @@ import { Navigation } from '../components/Navigation'
 import { ThemeMenu } from '../components/ThemeMenu'
 import { Button, LinkButton } from '../components/ui/Button'
 import { Dialog } from '../components/ui/Dialog'
+import { SignOutButton } from '../auth/AuthUI'
+import { useAuth } from '../auth/auth-context'
+
+function AccountNavigation() {
+  const { account } = useAuth()
+  return <div className="flex flex-wrap gap-1">
+    {account?.access.role === 'admin' && <LinkButton variant="ghost" to="/admin">Administration</LinkButton>}
+    <SignOutButton />
+  </div>
+}
 
 function MobileNavigation() {
   const [open, setOpen] = useState(false)
@@ -19,12 +29,11 @@ function MobileNavigation() {
     <Dialog open={open} onClose={() => setOpen(false)} title="Navigation" variant="navigation">
       <Navigation onNavigate={() => setOpen(false)} />
       <LinkButton className="mt-5 w-full" to="/app/reviewers/new" onClick={() => setOpen(false)}>Create reviewer</LinkButton>
-      <div className="mt-5 border-t border-line pt-3"><ThemeMenu placement="top" /></div>
+      <div className="mt-5 border-t border-line pt-3"><ThemeMenu placement="top" /><AccountNavigation /></div>
     </Dialog>
   </>
 }
 
-/** Future authenticated area. Intentionally unguarded until authentication exists. */
 export default function AppLayout() {
   const location = useLocation()
   return <>
@@ -33,7 +42,7 @@ export default function AppLayout() {
       <div className="sidebar-brand"><BrandLogo /></div>
       <LinkButton className="mt-6 mb-5" to="/app/reviewers/new">Create reviewer</LinkButton>
       <Navigation />
-      <div className="mt-auto border-t border-line pt-4"><ThemeMenu placement="top" /><p className="px-3 pt-2 text-xs text-muted">Personal reviewer preview</p></div>
+      <div className="mt-auto border-t border-line pt-4"><ThemeMenu placement="top" /><AccountNavigation /></div>
     </aside>
     <div className="app-content">
       <header className="app-mobile-header border-b border-line bg-panel">
@@ -42,7 +51,6 @@ export default function AppLayout() {
           <MobileNavigation key={location.pathname} />
         </div>
       </header>
-      <div className="workspace-note border-b border-line"><p className="container-width py-3 text-sm">You’re exploring Knowit. Accounts and saved study materials aren’t available yet.</p></div>
       <main id="main-content" tabIndex={-1} className="container-width py-8 sm:py-10"><Outlet /></main>
     </div>
   </>

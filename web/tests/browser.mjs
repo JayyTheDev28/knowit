@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { createServer, preview } from 'vite'
+import { authFixture } from './fixtures/auth-mock.mjs'
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
 const temp = resolve('node_modules/.tmp')
@@ -18,6 +19,8 @@ const executable = process.env.KNOWIT_BROWSER || [
 assert.ok(executable, 'Set KNOWIT_BROWSER to an installed Chromium executable.')
 
 let production, development, browser, socket
+let appOrigin = 'http://127.0.0.1:4173'
+const auth = authFixture()
 const pending = new Map()
 const exceptions = [], failed = [], external = []
 let nextId = 0
@@ -25,7 +28,7 @@ let nextId = 0
 function command(method, params = {}) {
   return new Promise((resolve, reject) => {
     const id = ++nextId
-    const timeout = setTimeout(() => { pending.delete(id); reject(new Error(`Timeout: ${method}`)) }, 10000)
+    const timeout = setTimeout(() => { pending.delete(id); reject(new Error(`Timeout: ${method}`)) }, 20000)
     pending.set(id, { resolve, reject, timeout })
     socket.send(JSON.stringify({ id, method, params }))
   })
@@ -36,12 +39,14 @@ async function evaluate(expression) {
   return result.result.value
 }
 async function waitFor(expression) {
-  for (let i = 0; i < 120; i++) { if (await evaluate(`Boolean(${expression})`)) return; await delay(40) }
-  throw new Error(`Condition not met: ${expression}`)
+  for (let i = 0; i < 200; i++) { if (await evaluate(`Boolean(${expression})`)) return; await delay(50) }
+  const detail = await evaluate("({ path:location.pathname, heading:document.querySelector('h1')?.textContent, notices:[...document.querySelectorAll('[role=alert],.field-error')].map(e=>e.textContent) })")
+  throw new Error(`Condition not met: ${expression}. ${JSON.stringify(detail)}`)
 }
-async function goto(path, heading, origin = 'http://127.0.0.1:4173') {
-  await command('Page.navigate', { url: origin + path })
-  await waitFor(`document.querySelector('h1')?.textContent === ${JSON.stringify(heading)}`)
+async function goto(path, heading, origin = appOrigin, expectedPath = path.split(/[?#]/)[0]) {
+  const navigation = await command('Page.navigate', { url: origin + path })
+  assert.equal(navigation.errorText, undefined)
+  await waitFor(`location.pathname === ${JSON.stringify(expectedPath)} && document.querySelector('h1')?.textContent === ${JSON.stringify(heading)}`)
 }
 async function key(key, code = key, modifiers = 0) {
   const codes = { Tab: 9, Enter: 13, Escape: 27, ArrowDown: 40, ArrowUp: 38, Home: 36, End: 35, ' ': 32 }
@@ -68,6 +73,140 @@ async function screenshot(name) {
   await writeFile(resolve(temp, name), Buffer.from(result.data, 'base64'))
 }
 function pass(message) { console.log(`PASS: ${message}`) }
+
+async function enter(selector, value) {
+  await evaluate(`(() => { const field=document.querySelector(${JSON.stringify(selector)}); field.focus(); field.select() })()`)
+  await command('Input.insertText', { text: value })
+}
+
+async function login(email) {
+  await enter('input[name=email]', email)
+  await enter('input[name=password]', 'mock-password')
+  await evaluate("document.querySelector('form').requestSubmit()")
+}
+
+async function verifyAuth() {
+  const formError = text => waitFor(`Array.from(document.querySelectorAll('[role=alert], .field-error')).some(e=>e.textContent.includes(${JSON.stringify(text)}))`)
+  const submit = () => evaluate("document.querySelector('form').requestSubmit()")
+  const press = text => evaluate(`Array.from(document.querySelectorAll('button')).find(e=>e.textContent.trim() === ${JSON.stringify(text)}).click()`)
+  await goto('/app/library', 'Log in to Knowit', appOrigin, '/login')
+  assert.equal(await evaluate('document.querySelector(".sidebar")'), null)
+  await submit()
+  await formError('Enter a valid email')
+  await login('unconfirmed@example.invalid')
+  await waitFor("location.pathname === '/auth/confirm'")
+  await submit()
+  await waitFor("document.querySelector('[role=status]')?.textContent.includes('eligible')")
+  assert.equal(auth.requests.filter(r => r.path.endsWith('/resend')).length, 1)
+  assert.ok(await evaluate('document.querySelector("button[type=submit]").disabled'))
+  await goto('/login', 'Log in to Knowit')
+  await login('limit@example.invalid')
+  await formError('Too many requests')
+  await login('network@example.invalid')
+  await formError('could not reach')
+  await login('missing@example.invalid')
+  await formError('incorrect')
+  await goto('/register', 'Create your account')
+  await enter('input[name=name]', 'New Reader')
+  await enter('input[name=email]', 'new@example.invalid')
+  await enter('input[name=password]', 'mock-password')
+  await enter('input[name=confirm]', 'mismatch')
+  await submit()
+  await formError('passwords do not match')
+  await enter('input[name=confirm]', 'mock-password')
+  await submit()
+  await waitFor("location.pathname === '/auth/confirm'")
+  const registration = auth.requests.find(r => r.path.endsWith('/signup'))
+  assert.deepEqual(registration.data.data, { display_name: 'New Reader' })
+  await goto('/auth/callback?token_hash=confirmation&type=email', 'Continue to Knowit')
+  await press('Confirm email')
+  await waitFor("location.pathname === '/app' && !!document.querySelector('.sidebar')")
+  await press('Sign out')
+  await waitFor("location.pathname === '/'")
+
+  await goto('/auth/callback?error=access_denied', 'Continue to Knowit')
+  await formError('cancelled')
+  await goto('/auth/callback?code=one&code=two', 'Continue to Knowit')
+  await formError('invalid')
+  await goto('/forgot-password', 'Forgot your password?')
+  await enter('input[name=email]', 'reader@example.invalid')
+  await submit()
+  await waitFor("document.querySelector('[role=status]')?.textContent.includes('eligible')")
+  await goto('/auth/callback?token_hash=expired&type=recovery', 'Continue to Knowit')
+  await press('Continue to reset password')
+  await formError('expired')
+  await goto('/reset-password?type=recovery', 'Reset your password')
+  await formError('missing')
+  await goto('/auth/callback?token_hash=recovery&type=recovery', 'Continue to Knowit')
+  await press('Continue to reset password')
+  await waitFor("location.pathname === '/reset-password' && !!document.querySelector('[name=password]')")
+  await goto('/app', 'Reset your password', appOrigin, '/reset-password')
+  await enter('input[name=password]', 'new-password')
+  await enter('input[name=confirm]', 'new-password')
+  await submit()
+  await waitFor("location.pathname === '/app' && !!document.querySelector('.sidebar')")
+  await press('Sign out')
+  await waitFor("location.pathname === '/'")
+  await goto('/app/library', 'Log in to Knowit', appOrigin, '/login')
+  await press('Continue with Google')
+  await waitFor("location.pathname === '/app/library' && !!document.querySelector('.sidebar')")
+  const authorize = auth.requests.find(r => r.path.endsWith('/authorize'))
+  assert.equal(authorize.query.provider, 'google')
+  assert.equal(authorize.query.redirect_to, appOrigin + '/auth/callback')
+  assert.equal(authorize.query.code_challenge_method, 's256')
+  assert.equal(auth.requests.filter(r => r.query.grant_type === 'pkce').length, 1)
+  await goto('/admin', 'Administrator access required')
+  await goto('/app/settings', 'Settings')
+  await enter('input[autocomplete=nickname]', 'Updated Reader')
+  await press('Save profile')
+  await waitFor("document.body.textContent.includes('Profile saved.')")
+  assert.equal(auth.accounts.ordinary.name, 'Updated Reader')
+  const deniedProfile = await evaluate(`(async () => {
+    const session = JSON.parse(localStorage.getItem('sb-127-auth-token'));
+    const response = await fetch('/rest/v1/profiles?id=eq.${auth.accounts.admin.id}', {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+      body: JSON.stringify({ display_name: 'Unexpected change' }),
+    });
+    return response.status;
+  })()`)
+  assert.equal(deniedProfile, 403)
+  assert.equal(auth.accounts.admin.name, 'Study Owner')
+  auth.accounts.ordinary.status = 'suspended'
+  await evaluate("window.dispatchEvent(new Event('focus'))")
+  await waitFor("location.pathname === '/auth/suspended'")
+  auth.accounts.ordinary.status = 'active'
+  await press('Check account status')
+  await waitFor("location.pathname === '/app'")
+  await press('Sign out')
+  await waitFor("location.pathname === '/'")
+  await command('Runtime.evaluate', { expression: 'history.back()' })
+  await waitFor("location.pathname === '/login' || !document.querySelector('.sidebar')")
+  await goto('/admin', 'Log in to Knowit', appOrigin, '/login')
+  await login('owner@example.invalid')
+  await waitFor("document.querySelector('h1')?.textContent === 'Set up administrator MFA'")
+  await press('Set up an authenticator')
+  await waitFor("!!document.querySelector('input[name=code]')")
+  await enter('input[name=code]', '123450')
+  await submit()
+  await formError('fresh code')
+  await enter('input[name=code]', '123456')
+  await submit()
+  await waitFor("location.pathname === '/admin' && document.querySelector('h1')?.textContent === 'Knowit administration'")
+  await press('Sign out')
+  await waitFor("location.pathname === '/'")
+  await goto('/admin', 'Log in to Knowit', appOrigin, '/login')
+  await login('owner@example.invalid')
+  await waitFor("location.pathname === '/auth/mfa' && !!document.querySelector('input[name=code]')")
+  await enter('input[name=code]', '123456')
+  await submit()
+  await waitFor("location.pathname === '/admin' && document.querySelector('h1')?.textContent === 'Knowit administration'")
+  await press('Sign out')
+  await waitFor("location.pathname === '/'")
+  await goto('/app/library', 'Log in to Knowit', appOrigin, '/login')
+  await login('reader@example.invalid')
+  await waitFor("location.pathname === '/app/library' && !!document.querySelector('.sidebar')")
+  pass('Simulated Auth: validation, login, confirmation, resend, recovery, Google PKCE, account switching, profile update, suspension, and administrator MFA.')
+}
 
 async function verifyProductionAssets() {
   const origin = 'http://127.0.0.1:4173'
@@ -112,11 +251,18 @@ async function verifyProductionAssets() {
 try {
   production = await preview({ preview: { host: '127.0.0.1', port: 4173, strictPort: true } })
   await verifyProductionAssets()
-  development = await createServer({ server: { host: '127.0.0.1', port: 5174, strictPort: true } })
+  development = await createServer({
+    server: { host: '127.0.0.1', port: 5174, strictPort: true },
+    plugins: [auth],
+    define: {
+      'import.meta.env.VITE_SUPABASE_URL': JSON.stringify('http://127.0.0.1:5174'),
+      'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify('sb_publishable_knowit_browser_fixture'),
+    },
+  })
   await development.listen()
   browser = spawn(executable, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-extensions', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { windowsHide: true, stdio: 'ignore' })
   let port
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 200; i++) {
     try { port = (await readFile(resolve(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; break } catch { await delay(100) }
   }
   assert.ok(port, 'Browser debugging endpoint is available')
@@ -180,8 +326,14 @@ try {
   assert.equal(await evaluate('document.activeElement.id'), 'main-content')
   pass('Logo is transparent, reserved, and pauses on tab hide. No layout recalculations during sampled logo motion or geometry shifts during repeated reveals. Skip link focuses main.')
 
+  await goto('/app', 'Log in to Knowit', appOrigin, '/login')
+  assert.equal(await evaluate('document.querySelector(".sidebar")'), null)
+  appOrigin = 'http://127.0.0.1:5174'
+  await verifyAuth()
+  await evaluate("localStorage.setItem('knowit-theme', 'light')")
+
   const routes = [
-    ['/login', 'Log in to Knowit'], ['/register', 'Create your account'], ['/app', 'Your study space'],
+    ['/app', 'Your study space'],
     ['/app/library', 'My library'], ['/app/reviewers/new', 'Create reviewer'], ['/app/study', 'Study'],
     ['/app/planner', 'Study planner'], ['/app/bookmarks', 'Bookmarks'], ['/app/progress', 'Progress'],
     ['/app/achievements', 'Achievements'], ['/app/settings', 'Settings'], ['/app/study/session', 'Room to focus'],
@@ -211,15 +363,11 @@ try {
   })()`), true)
   pass('Hard refresh preserves the nested route and persisted light theme. Chromium decodes the official SVG favicon.')
 
-  await goto('/login', 'Log in to Knowit')
-  await delay(250)
-  await screenshot('phase21-login-light.png')
-  assert.equal(await evaluate('Array.from(document.querySelectorAll("form input, form button")).every(e => e.matches(":disabled"))'), true)
   await goto('/app/reviewers/new', 'Create reviewer')
   assert.equal(await evaluate('Array.from(document.querySelectorAll("form input, form textarea, form select, form button")).every(e => e.matches(":disabled"))'), true)
   await goto('/app/study/session', 'Room to focus')
   assert.equal(await evaluate('document.querySelector(".sidebar")'), null)
-  pass('Account/editor shells cannot submit; focused study layout excludes the sidebar.')
+  pass('The reviewer editor shell cannot submit and the focused study layout excludes the sidebar.')
 
   await viewport(375)
   await goto('/', 'A personal space to study what matters.')
@@ -255,7 +403,7 @@ try {
   await waitFor('document.documentElement.dataset.theme === "dark"')
   await screenshot('phase21-app-dark.png')
   assert.equal(await evaluate('localStorage.getItem("knowit-theme")'), 'dark')
-  await command('Network.setBlockedURLs', { urls: ['*assets/index-*.js'] })
+  await command('Network.setBlockedURLs', { urls: ['*assets/index-*.js', '*/src/main.tsx*'] })
   await command('Page.reload')
   await waitFor('document.querySelector("#root") && document.documentElement.dataset.theme === "dark"')
   assert.equal(await evaluate('document.getElementById("root").childElementCount'), 0)

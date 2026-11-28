@@ -1,6 +1,6 @@
 # Deploy Knowit to Cloudflare Pages
 
-Cloudflare Pages Free is the official host for Knowit’s static React frontend. Supabase will provide the backend, authentication, and PostgreSQL database in later phases. The current preview can build and run without a Supabase project. Phase 2.2 covers local preparation. The first deployment and the checklist below are manual.
+Cloudflare Pages Free hosts Knowit’s static React frontend. Supabase provides Auth and PostgreSQL. The public landing page can build and run without a configured project. Phase 4 publishing and hosted sign-in verification are manual.
 
 ## Cloudflare Pages settings
 
@@ -25,7 +25,7 @@ The artifact contains a root `index.html` and no root `404.html`. Pages serves e
 1. Review the changes and make them available on the GitHub production branch through your normal commit and merge process. This checkout already has a GitHub remote and uses `main`. The Cloudflare build reads the remote branch, so local changes must reach that branch before they appear in a deployment.
 2. In the [Cloudflare dashboard](https://dash.cloudflare.com/), open **Workers & Pages → Create application → Pages → Import an existing Git repository** (also shown as **Connect to Git**).
 3. Connect GitHub. Authorize the Cloudflare integration for the account or organization that owns Knowit and grant it access to the Knowit repository. Select that repository and continue to build setup. [Cloudflare GitHub integration](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/)
-4. Enter the settings above. In particular, set **Root directory** to `web` and **Build output directory** to `dist`. Use the Free plan. Leave the Supabase values empty. If the production domain is already confirmed, add `KNOWIT_SITE_ORIGIN` to the Production build variables.
+4. Enter the settings above. In particular, set **Root directory** to `web` and **Build output directory** to `dist`. Use the Free plan. Set the production public Supabase variables and `KNOWIT_SITE_ORIGIN` as described below.
 5. Select **Save and Deploy**. Open **Deployments**, check the build log and source commit, and open the actual production alias from the dashboard. Use the project’s stable production URL, which may differ from its requested name. [Cloudflare first-deploy workflow](https://developers.cloudflare.com/pages/get-started/git-integration/)
 6. If you deployed before confirming the domain, open **Settings → Variables and Secrets**, select **Production**, and add `KNOWIT_SITE_ORIGIN` with the stable HTTPS origin shown in the dashboard. Rebuild the production deployment from **Deployments** using **Retry deployment** if available, or publish the next approved commit on the production branch. Environment changes take effect in the next build.
 7. Run the hosted checklist below on the production alias. Record the origin and deployment commit in the progress log after verification.
@@ -43,14 +43,16 @@ Configure variables under the intended **Production** or **Preview** environment
 | Variable | Where and when | Value |
 | --- | --- | --- |
 | `KNOWIT_SITE_ORIGIN` | Production after the stable domain is verified. Leave blank for local and routine preview builds | The site’s HTTPS origin with no path, query, or fragment. The build emits absolute `og:image` and `og:url` tags in the initial HTML. With no value the HTML keeps `/og-image.png` for local verification |
-| `VITE_SUPABASE_URL` | Future build setting. Optional now | Supabase project HTTPS URL |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Future build setting. Optional now | The project's publishable browser key, or its legacy public anon key |
+| `VITE_SUPABASE_URL` | Required for authentication | Supabase project HTTPS origin |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Required for authentication | The project's publishable browser key, or its legacy public anon key |
+
+Phase 3 provides a read-only connectivity check and the database migration workflow. [Database guide](database.md)
 
 Local development can copy `web/.env.example` to `web/.env.local`. The template stays in Git and real environment files stay ignored. `VITE_` values are public in the browser bundle, even when entered as secrets on a build platform. Keep service-role and secret keys, database passwords, and third-party tokens out of frontend variables, Git, and build logs. Use a separate test Supabase project for previews when backend work begins. [Vite environment variables and modes](https://vite.dev/guide/env-and-mode) · [Supabase API keys](https://supabase.com/docs/guides/api/api-keys)
 
-## Future Supabase authentication redirects
+## Supabase authentication redirects
 
-Configure redirects when authentication and its callback route exist. In Supabase **Authentication → URL Configuration**, set **Site URL** to the verified production origin. Add the exact production callback URL and the local callback URL used by the app. For example, `http://localhost:5173/auth/callback` would apply only if `/auth/callback` is the implemented route. Match the `redirectTo` value used by the client. For preview authentication, allowlist exact, trusted branch-alias callback URLs in the test Supabase project. Keep production entries exact and avoid a broad `*.pages.dev` rule. Verify sign-in, email links, password recovery, and safe redirect behavior when those flows are implemented. [Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)
+In Supabase **Authentication → URL Configuration**, verify **Site URL** is `https://knowit-4zq.pages.dev` and the redirect allowlist includes exactly the intended callbacks `https://knowit-4zq.pages.dev/auth/callback` and `http://localhost:5173/auth/callback`. Google, email verification, and recovery all use that path. Use a separate test project with exact trusted callback URLs for previews. Keep the production compile-time `KNOWIT_SITE_ORIGIN` set to `https://knowit-4zq.pages.dev`. Before publishing Phase 4, approve and apply the MFA migration, verify the Google provider and email settings, and add both public Supabase variables for the production build. [Authentication setup](authentication.md) · [Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)
 
 ## Troubleshooting
 
@@ -62,7 +64,7 @@ Configure redirects when authentication and its callback route exist. In Supabas
 | Deep URL fails after a refresh | Confirm the project serves the full `dist/` artifact, no top-level `404.html` was published, and React Router defines the route. Check the build and router before adding redirects |
 | Blank page, missing icon, or flash on refresh | In the Network tab, check that the requested JS, CSS, SVG, and `/theme.js` return asset content and appropriate MIME types. An HTML response to an asset request can mean Pages used SPA fallback for a missing file |
 | Sharing card is missing or points to a preview URL | Inspect the raw production HTML. Confirm `KNOWIT_SITE_ORIGIN` is a valid stable HTTPS origin in Production, rebuild, and fetch the absolute PNG URL directly. Ask the sharing platform to refresh its preview after correcting the tags |
-| Preview workspace has no Supabase connection | This is expected in Phase 2.2. Once the integration exists, verify the Preview environment uses the intended public project URL and key, then rebuild |
+| Preview workspace has no Supabase connection | The preview UI can run without a session. For API connectivity, verify the intended public project URL and key with `npm.cmd run check:supabase` from `web/`. Cloudflare variable changes take effect on rebuild |
 
 ## Rollback
 
@@ -73,7 +75,7 @@ Configure redirects when authentication and its callback route exist. In Supabas
 ## Hosted verification checklist
 
 - [ ] Confirm the production build succeeded on the intended commit and the stable alias serves Knowit over HTTPS.
-- [ ] Paste `/`, `/login`, `/app/library`, `/app/settings`, and `/app/study/session` into a fresh tab. Hard-refresh each path and verify the same route loads. Try an unknown path and verify the app’s fallback screen.
+- [ ] In a fresh tab, open `/`, `/login`, and `/auth/callback` and confirm the SPA renders. Open `/app/library`, `/app/settings`, and `/app/study/session` and confirm they require login. Repeat as an approved signed-in user and hard-refresh each destination. Try an unknown path to verify the app’s fallback screen.
 - [ ] In Network, verify the built JS and CSS, `/theme.js`, `/brand/knowit-logo.svg`, `/brand/knowit-logo.png`, and `/og-image.png` load as their expected asset types. Check logo transparency and the tab favicon in both themes.
 - [ ] Inspect the raw HTML for the absolute production `og:url` and `og:image`. Fetch the 1200 × 630 PNG directly and verify the actual sharing card with a public URL.
 - [ ] Check desktop and mobile layouts, keyboard focus, theme persistence across refreshes, and the early theme script. Confirm the approved animations work and that OS and app reduced-motion settings suppress them.

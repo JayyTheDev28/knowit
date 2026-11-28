@@ -1,24 +1,20 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { readSupabaseConfig } from './supabase-config'
+import type { Database } from './database.types'
 
-let client: SupabaseClient | undefined
+let client: SupabaseClient<Database> | undefined
 
-/** Lazily configured: the Phase 1 app does not connect to Supabase. */
-export function getSupabaseClient(): SupabaseClient | null {
+/** The public preview can run without a project or a user session. */
+export function getSupabaseClient(): SupabaseClient<Database> | null {
   if (client) return client
 
-  const url = import.meta.env.VITE_SUPABASE_URL?.trim()
-  const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
-
-  // Missing configuration is expected during project initialization.
-  if (!url || !publishableKey) return null
-
-  try {
-    const parsedUrl = new URL(url)
-    if (!['http:', 'https:'].includes(parsedUrl.protocol)) return null
-  } catch {
-    return null
-  }
-
-  client = createClient(url, publishableKey)
+  const config = readSupabaseConfig({
+    VITE_SUPABASE_URL: import.meta.env.VITE_SUPABASE_URL,
+    VITE_SUPABASE_PUBLISHABLE_KEY: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+  })
+  if (config.status !== 'configured') return null
+  client = createClient<Database>(config.url, config.key, {
+    auth: { flowType: 'pkce', detectSessionInUrl: false },
+  })
   return client
 }

@@ -4,7 +4,143 @@ Updated: 2026-11-28 (Asia/Shanghai).
 
 ## Current scope
 
-Phases 1, 2, 2.1, and 2.2 are complete within their requested scopes. Cloudflare Pages Free is the official static frontend host. Phase 2.2 prepared the build and deployment workflow locally. The first Cloudflare deployment and hosted checks remain manual and unverified. Phase 3, authentication, database work, real reviewer data and study sessions, AI, and mobile remain planned.
+**Phase 4's backend is deployed. Hosted sign-in is blocked by the Cloudflare preview build.** All four local and remote migrations match. Supabase offers Google OAuth, and the live website still serves the earlier frontend. Phase 4.1 remains deferred.
+
+### Phase 4 hosted verification
+
+| Check | Result |
+| --- | --- |
+| Migration and database enforcement | The linked ledger includes `20261128000400_admin_mfa.sql`. All four affected functions match the local definitions, security modes, fixed empty search paths, and execution grants. The existing RLS, constraints, grants, and audit triggers match the earlier catalog baseline. Six retained application audit entries are present. |
+| Anonymous Data API access | `account_access()` and `set_account_status()` both returned HTTP 401 / `42501`. Requests targeting `knowit_private` returned HTTP 406 / `PGRST106`. |
+| Supabase Auth | Public settings report Google and email enabled, signup enabled, and email confirmation required. Google authorization initiation from both the production and localhost callback URLs returned HTTP 302 to Google with the expected Supabase callback and `email profile` scopes. Provider consent, redirect allowlist behavior after consent, and session exchange remain unverified. |
+| Cloudflare frontend | The live bundle lacks Phase 4 Auth code and the linked Supabase configuration. Fresh Chromium confirmed that `/login` still shows disabled controls, `/app/settings` loads the preview shell, and `/auth/callback` renders the application’s fallback page. The live HTML also lacks the absolute sharing image URL. |
+
+Publish the reviewed Phase 4 build with the two public Supabase build variables and `KNOWIT_SITE_ORIGIN`. Then verify Google sign-in and sign-out, email confirmation and recovery, and hosted authorization as an ordinary user and an administrator at AAL1 and AAL2. The hosted project currently has no administrator. Account creation, email sends, promotion, and MFA enrollment require separate approval. [Manual verification](authentication.md#deployment-and-manual-verification) · [Owner setup](admin.md#manually-assign-the-platform-owner-role)
+
+## Phase 4 implementation and local verification
+
+Added Google PKCE sign-in, email signup and login, confirmation and resend, recovery and password reset, persistent sessions, sign-out, protected workspaces, suspension handling, profile editing, and administrator TOTP enrollment and challenge. The new admin entry confirms access and describes Phase 4.1. Appearance and reduced motion remain device preferences. The original two-cat branding, reviewer shells, and Cloudflare SPA setup are preserved. [Authentication and route inventory](authentication.md)
+
+| Verification | Result |
+| --- | --- |
+| Local frontend | ESLint, TypeScript and Vite production build passed. The minifier reported that the main JavaScript chunk exceeds 500 kB. |
+| Local automated Auth | Node tests covered safe return paths, callback parsing, validation, safe errors and project configuration. Chromium exercised real SDK calls against a simulated local Auth/Data API. Local browser checks included registration, login, confirmation and resend, PKCE, recovery, profile editing, session restoration, suspension and MFA. |
+| Local database | All three existing PostgreSQL isolation suites and the new `admin_mfa.sql` suite passed with simulated signed claims. AAL1 could read its own access state and personal profile. Privileged operations required an active admin at AAL2. Audit and cross-user isolation remained intact. |
+| Frontend credential scan | Scanned 51 frontend source and build files for privileged key, JWT, and database connection string patterns. No matches were found. Confirmed the production build emitted the absolute sharing image URL and verified the existing ignored environment and link files. |
+
+The previous Phase 3 and 3.1 results remain valid within their recorded scope.
+
+### Phase 4 file inventory
+
+| Change | Files |
+| --- | --- |
+| Added database migration and suite | `supabase/migrations/20261128000400_admin_mfa.sql`, `supabase/tests/admin_mfa.sql` |
+| Updated database suites | `supabase/tests/admin_isolation.sql`, `supabase/tests/profile_provisioning.sql` |
+| Added provider, guards, components, and utilities | `web/src/auth/AuthProvider.tsx`, `AuthGuards.tsx`, `AuthUI.tsx`, `auth-context.ts`, `auth-utils.ts`, `use-auth-action.ts` |
+| Added authentication and account screens | `web/src/pages/AdminAuthPage.tsx`, `AuthCallbackPage.tsx`, `PasswordPages.tsx`, `ProfileForm.tsx` |
+| Added public schema types and Google brand asset | `web/src/lib/database.types.ts`, `web/public/brand/google-sign-in-icon.png` |
+| Updated app entry, client and presentation | `web/index.html`, `web/src/main.tsx`, `App.tsx`, `index.css`, `lib/supabase.ts`, `layouts/AppLayout.tsx`, `layouts/PublicLayout.tsx`, `pages/AuthPage.tsx`, `pages/DashboardPage.tsx`, `pages/LandingPage.tsx`, `pages/SettingsPage.tsx` |
+| Added auth test command and updated browser coverage | `web/package.json`, `web/tests/auth.test.mjs`, `web/tests/fixtures/auth-mock.mjs`, `web/tests/browser.mjs` |
+| Added and updated guides | Added `docs/authentication.md`. Updated `AGENTS.md`, `README.md`, `docs/admin.md`, `docs/database.md`, `docs/deployment.md`, `docs/plan.md`, and `docs/progress.md` |
+| Removed files | None |
+
+## Automatic profile provisioning correction
+
+Added `supabase/migrations/20261128000300_automatic_profile_provisioning.sql`. The Auth insert trigger creates each account's profile by UUID and accepts only a validated optional display name. The migration backfills missing profiles using table defaults. The two applied migrations, public table definitions, RLS, role assignment, and audit rules were preserved. [Provisioning design](database.md#automatic-profile-provisioning)
+
+| Check | Result |
+| --- | --- |
+| Local migration replay | All three migrations applied in disposable PGlite PostgreSQL 19. The backfill created a missing profile, preserved an existing profile, admin role, suspended status, and audit rows, and returned zero on repeat |
+| Local SQL suites | `isolation.sql`, `admin_isolation.sql`, and `profile_provisioning.sql` passed and rolled back their fixtures. Tests used simulated Auth inserts, including unconfirmed and provider-style accounts. Verified UUIDs, default roles, malformed and privilege-claiming metadata, duplicate handling, function grants, account deletion, suspension, cross-user isolation, and audit retention |
+| Frontend regression | ESLint, TypeScript, and Vite production build passed. The Chromium suite passed on rerun after the first run timed out waiting for the Create Reviewer route |
+| Hosted migration dry run | `supabase migration list --remote` confirmed the first two versions in production. `supabase db push --dry-run --remote` listed only `20261128000300_automatic_profile_provisioning.sql`, with no seeds or roles |
+
+After the approved production application, `supabase migration list --remote` confirmed all three versions match. Read-only catalog checks confirmed the enabled trigger, exact routine bodies, function security modes, empty search paths, and execution denials. The earlier schema and permissions matched their saved baseline. Production had zero existing Auth accounts and zero missing profiles, so the populated backfill case remains verified locally. All six earlier audit events matched the recorded subject and event counts.
+
+One approved disposable account was created with the supported Supabase signup-link flow after public signup rejected the reserved address and left zero accounts. Its single profile existed before confirmation and used the Auth UUID, normalized display name, and empty preferences. Forged admin and suspension metadata left the fixture an active `user`. Token confirmation, password sign-in, and the signed-in owner's profile read passed. Auth Admin removed the fixture. Follow-up queries found no associated Auth, role, profile, learning, or Knowit audit rows. Production profile, role and status, audit, settings, and announcement fingerprints matched before and after the fixture test. [Hosted verification and cleanup](database.md#verification-scope)
+
+## Approved hosted signed-in verification
+
+On 2026-11-28, the user explicitly approved two disposable fixture accounts and their isolated test records in the linked production project. Both accounts signed in with real Supabase Auth sessions. The test admin was promoted through trusted SQL only after verifying its default role. Privileged credentials stayed in process memory. The applied migrations, schema, grants, UI, and dependency files were untouched.
+
+| Check | Result |
+| --- | --- |
+| Authenticated access and signup roles | **Passed.** Two hosted sessions worked and both accounts defaulted to active `user` despite metadata claiming `admin` |
+| Automatic profile creation | **Failed.** Zero of two profiles appeared after account creation and sign-in. Both accounts could explicitly insert and read their own profiles. The fixtures used those profiles for the remaining checks |
+| Reviewer CRUD and cross-user access | **Passed.** Owner created, retrieved, updated, and deleted its reviewer. Cross-user reads and writes were denied in both directions. Admin had no read access to the other account's fixtures in the eight core tables. Foreign keys rejected a cross-owner section link |
+| Escalation and account management | **Passed.** The ordinary user could not assign roles, read role rows, or call the status operation. Trusted promotion took effect in the test admin's existing session. The admin could manage ordinary account status and could not assign roles or suspend an admin |
+| Suspension and restoration | **Passed.** The exact same access token lost reads across all eight core tables, and insert, update, delete, and self-restoration attempts were blocked. Restoration returned access to intact fixture data |
+| Announcements | **Passed.** Admin created a draft, published it for a brief bounded window, then archived it. The ordinary user could see it only when published. Ordinary announcement writes were denied |
+| System settings | **Partially exercised on production.** Admin read the singleton. Ordinary read returned zero rows. Both roles made a zero-row PATCH against an unused ID. The live row was not modified and its timestamp matched afterward. Actual settings mutation and audit behavior passed the local suite |
+| Audit creation and protection | **Passed.** Six expected events were recorded with correct source and actor attribution. Ordinary reads and both roles' insert and update attempts were denied. Effective grants denied delete/truncate. Audit records were preserved during cleanup |
+| Cleanup | **Passed.** Exact fixture queries returned zero Auth users, identities, sessions, refresh tokens, roles, profiles, folders, reviewers, sections, questions, progress, study sessions, study answers, and announcements |
+
+Six audit records remain intentionally: one role change, one announcement creation, two announcement updates, one suspension, and one restoration. Deleted actor UUIDs were cleared by the existing FK. Two accounts were sufficient and no other accounts or unrelated production records were changed in that run. The missing automatic profile provisioning was fixed and verified in the later hosted test above. No credential exposure or authorization bypass was observed. No commits, pushes, or deployments were made. [Database findings](database.md#verification-scope) · [Admin audit details](admin.md#production-verification)
+
+## Phase 3 and 3.1 hosted verification
+
+Verified on 2026-11-28. The user supplied approval and confirmed both production migrations applied successfully. The independent CLI run used `--remote` and confirmed the same ledger. Development and production Vite config resolved to the linked production project. The verification itself performed no hosted writes, schema changes, or account creation.
+
+| Check | Verified result |
+| --- | --- |
+| Production migration ledger | `20261128000100` and `20261128000200` match in local and remote history, confirmed by Supabase CLI 3.4.0 |
+| Hosted schema and relationships | Compared the read-only catalog with a fresh local migration replay. It matched for 12 tables, 98 columns including types, defaults and nullability, 69 constraints including foreign keys, and 33 valid indexes |
+| RLS and permissions | All 12 tables have RLS. All 47 policies and effective table and column privileges for `anon`, `authenticated`, and `service_role` matched. Verified the restrictive active-account policies on all eight core tables and the separate admin rules for roles, settings, announcements, and logs |
+| Status, role assignment, audit and functions | All 15 trigger definitions and seven function definitions matched, including function security mode, `search_path`, and execute grants. The settings singleton exists and no Auth account is missing a role row. These are catalog and aggregate checks, not signed-in hosted operation tests |
+| Live anonymous restrictions and project connectivity | Hosted Auth settings accepted the frontend publishable key. All 12 zero-row API reads returned `401` / `42501`. The Supabase SDK reproduced denial on `profiles`. PostgREST rejected `knowit_private` with `PGRST106` |
+| TypeScript database types | Generated from the hosted public schema and compared all 12 tables, 98 columns, public foreign-key relationships, and the status RPC signature. Verified nullability and field optionality. A strict Supabase SDK type-check passed using the generated file in the ignored temporary directory |
+| Credentials | Scanned 43 local frontend source and build files. No privileged key patterns or matching privileged environment values were found. `.env.local` and linked CLI state remain ignored |
+
+**Local regression verification passed.** ESLint, TypeScript, production build, and the existing Chromium suite passed with unchanged asset filenames. The original and admin isolation SQL suites passed against a disposable PostgreSQL replay with simulated Supabase identities. Fixtures rolled back. They covered signup defaults, ownership, role escalation denial, suspension and restoration, settings and announcement writes, and audit protections. UI, themes, animations, mascot assets, dependency lockfile, and historical PDFs were preserved.
+
+The approved Phase 3 signed-in session results supplement these read-only findings. [Database report](database.md#verification-scope) · [Admin report](admin.md#production-verification)
+
+## Phase 3.1 administrative database foundation
+
+- Preserved `20261128000100_database_foundation.sql`, all eight core tables, and the original isolation suite. Added `20261128000200_admin_foundation.sql` as a separate migration.
+- Added `user_roles`, `system_settings`, `platform_announcements`, and `admin_activity_logs` with RLS. New and preexisting Auth accounts start as `user`. Manual promotion is by Auth UUID in trusted SQL. No administrator account was created.
+- Kept private learning data owner-only for both roles. Restrictive policies deny access to suspended or unprovisioned accounts. An active admin may suspend or restore an ordinary account through a database-checked operation. Admins can manage platform settings and announcements under RLS and can read audit records. Only database triggers append audit events through application operations.
+- Deferred admin screens, aggregate analytics, enforcement of maintenance and feature flags, and AI monitoring and limits. [Admin plan and manual role assignment](admin.md)
+
+| Verification | Result |
+| --- | --- |
+| Migration status | Local inventory inspected. Hosted zero-row `profiles` API probe returned HTTP 404 / `PGRST205`. This indicates the table is unavailable through the API. The migration ledger could not be verified using the available public connection |
+| Migration replay | Both migrations executed in disposable PGlite PostgreSQL 19 with Supabase-style default grants and simulated Auth identities. Confirmed existing account backfill and 12 RLS-enabled tables |
+| Original isolation | Original suite passed without changes after the additive migration |
+| Admin isolation | Verified signup defaults despite role metadata, anonymous and ordinary-user denial, no privilege escalation, active admin permissions, continued admin isolation from private data, suspension and restoration, publication visibility, and protected audit records |
+| Function security | Verified empty `search_path`, security mode, and execution grants for the private functions and public wrapper. Tested denied calls to both status entry points and verified the audit actor comes from the session |
+| Frontend | ESLint, TypeScript, production build, and existing Chromium suite passed. Production JS and CSS filenames matched the Phase 3 build |
+
+Both SQL test transactions rolled back. Hosted migration history and signed-in Supabase REST enforcement still require verification. The locally tested maintenance flag is stored configuration. Suspension affects protected database access and does not perform Auth token revocation. No hosted writes, commits, pushes, or deployments were performed. [Migration review and approval workflow](database.md#apply-migrations-to-supabase)
+
+Phase 3.1 added `supabase/migrations/20261128000200_admin_foundation.sql`, `supabase/tests/admin_isolation.sql`, and `docs/admin.md`. It updated `AGENTS.md`, `docs/plan.md`, `docs/database.md`, and this progress log. The website, Cloudflare setup, historical PDFs, and dependency files are unchanged by this phase.
+
+## Phase 3 implementation and verification
+
+- Added UUID-based `profiles`, `folders`, `reviewers`, `reviewer_sections`, `questions`, `question_progress`, `study_sessions`, and `study_answers`. The migration defines timestamps, indexes, constraints, private ownership, JSONB payload shape checks, and deliberate deletion behavior.
+- Enabled RLS across all eight tables. Anonymous clients have no table grants. Authenticated clients can read and write only their own rows within column-level grants. Owner and identity columns cannot be reassigned. Composite foreign keys keep both owners and reviewer/section links consistent. Profile deletion is reserved for the future account workflow.
+- Configured the lazy browser client with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Added build-time rejection of unsupported and privileged key formats and a read-only connectivity command. The preview remains usable without backend configuration or a session.
+
+| Check | Result |
+| --- | --- |
+| Hosted Supabase connectivity | Passed `npm.cmd run check:supabase` with the existing ignored `web/.env.local`. The configured `/auth/v1/settings` endpoint responded successfully. No credential values or response bodies were printed |
+| Configuration and build safeguards | Locally verified blank/partial settings, malformed/non-HTTPS hosted URLs, loopback development URLs, publishable and legacy anon keys, and pre-bundle rejection of privileged keys |
+| Migration and RLS | Applied the migration to disposable PGlite PostgreSQL 19.0 with Supabase-style roles, broad default grants, and a minimal `auth.users` / `auth.uid()` shim. All eight tables enabled RLS |
+| Cross-user SQL tests | Passed owner CRUD, anonymous access denial, missing-subject denial, isolation across all eight tables, known-UUID association rejection, ownership immutability, malformed values, duplicate prevention, detachments, and cascades. Confirmed the rollback left no fixture identities |
+| Frontend | ESLint, TypeScript, production build, and the existing Chromium suite passed. Approved UI, routes, assets, styles, and package lock were preserved. Built app JS and CSS matched Phase 2.2 |
+| Repository | Confirmed `.env.local` and Supabase CLI state are ignored. No project dependencies added. No remote migration, commit, push, or Cloudflare deployment was performed |
+
+The local SQL tests validate PostgreSQL behavior with simulated Supabase identities. Full local Supabase and hosted authenticated REST isolation still need verification. Review the dry run before applying the migration remotely. Manual screen-reader, Safari, Firefox, physical-device, and hosted sharing checks remain open. [Database and migration guide](database.md)
+
+### Phase 3 file inventory
+
+| Change | Files |
+| --- | --- |
+| Added migration and SQL tests | `supabase/migrations/20261128000100_database_foundation.sql`, `supabase/tests/isolation.sql` |
+| Added configuration and connectivity helper | `web/src/lib/supabase-config.ts`, `web/scripts/check-supabase.mjs` |
+| Updated client and tooling | `web/src/lib/supabase.ts`, `web/vite.config.ts`, `web/package.json`, `web/.env.example`, `.gitignore` |
+| Added database guide | `docs/database.md` |
+| Updated documentation | `AGENTS.md`, `README.md`, `docs/deployment.md`, `docs/plan.md`, `docs/progress.md` |
 
 ## Phase 2.2 deployment preparation
 

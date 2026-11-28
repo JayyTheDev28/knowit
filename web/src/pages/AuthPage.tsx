@@ -1,30 +1,86 @@
-import { Link } from 'react-router'
-import { Button, LinkButton } from '../components/ui/Button'
+﻿import { useAuthAction } from '../auth/use-auth-action'
+import { useState, type FormEvent } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Fields'
+import { AuthFrame, PasswordInput } from '../auth/AuthUI'
+import { callbackUrl, normalizeName, passwordLength, safeReturn, validName, writeLocal } from '../auth/auth-utils'
+import { useAuth } from '../auth/auth-context'
+import { getSupabaseClient } from '../lib/supabase'
 
 export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const registering = mode === 'register'
-  return <div className="container-width section-space">
-    <div className="account-layout">
-      <div className="account-intro">
-        <h1 className="text-3xl">{registering ? 'Create your account' : 'Log in to Knowit'}</h1>
-        <p id="account-notice" className="mt-4 max-w-sm text-muted">Accounts aren’t available yet. You can still look around the library, study area, and planner without signing in.</p>
-        <LinkButton to="/app" className="mt-6">Explore without an account</LinkButton>
-      </div>
-      <div className="account-panel">
-        <h2 className="text-xl">{registering ? 'Registration preview' : 'Login preview'}</h2>
-        <p id="form-notice" className="mt-2 text-sm text-muted">Form fields are disabled during the preview.</p>
-        <form className="mt-5" aria-describedby="account-notice form-notice" onSubmit={event => event.preventDefault()}>
-          <fieldset disabled className="grid gap-5">
-            <legend className="sr-only">{registering ? 'Registration preview' : 'Login preview'}</legend>
-            {registering && <Input label="Name" name="name" autoComplete="name" />}
-            <Input label="Email address" type="email" name="email" autoComplete="email" />
-            <Input label="Password" type="password" name="password" autoComplete={registering ? 'new-password' : 'current-password'} />
-            <Button type="submit" disabled>{registering ? 'Registration unavailable' : 'Log in unavailable'}</Button>
-          </fieldset>
-        </form>
-        <p className="mt-6 text-sm text-muted">{registering ? 'Looking for the login page? ' : 'Looking for registration? '}<Link className="text-link" to={registering ? '/login' : '/register'}>{registering ? 'Log in' : 'Create an account'}</Link></p>
-      </div>
+  const navigate = useNavigate()
+  const { state } = useLocation()
+  const auth = useAuth()
+  const client = getSupabaseClient()
+  const { pending, error, setError, run } = useAuthAction()
+  const [issues, setIssues] = useState<Record<string, string>>({})
+  const next = safeReturn(state?.returnTo)
+  const clear = (name: string) => setIssues(current => ({ ...current, [name]: '' }))
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!client || pending) return
+    const form = event.currentTarget
+    const fields = new FormData(form)
+    const email = String(fields.get('email')).trim()
+    const password = String(fields.get('password'))
+    const name = normalizeName(String(fields.get('name') ?? ''))
+    const errors: Record<string, string> = {}
+    if (registering && !validName(name)) errors.name = 'Enter a display name of 1–80 characters.'
+    if (!email || !(form.elements.namedItem('email') as HTMLInputElement).validity.valid) errors.email = 'Enter a valid email address.'
+    if (registering ? password.length < passwordLength : !password) errors.password = registering ? 'Use at least 8 characters.' : 'Enter your password.'
+    if (registering && password !== fields.get('confirm')) errors.confirm = 'The passwords do not match.'
+    setIssues(errors)
+    setError('')
+    const first = Object.keys(errors)[0]
+    if (first) { (form.elements.namedItem(first) as HTMLInputElement).focus(); return }
+
+    void run('email', async () => {
+      if (registering) {
+        writeLocal('knowit-auth-return', next)
+        const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: callbackUrl(), data: { display_name: name } } })
+        if (error && error.code !== 'user_already_exists' && error.code !== 'email_exists') throw error
+        if (!data.session) navigate('/auth/confirm', { replace: true, state: { email, sent: true, returnTo: next } })
+      } else {
+        const { error } = await client.auth.signInWithPassword({ email, password })
+        if (error?.code === 'email_not_confirmed') {
+          navigate('/auth/confirm', { state: { email, returnTo: next } })
+          return
+        }
+        if (error) throw error
+      }
+    })
+  }
+
+  return <AuthFrame title={registering ? 'Create your account' : 'Log in to Knowit'} text={registering ? 'Set up a private space for your reviewers and study progress.' : 'Pick up where you left off in your personal study space.'}>
+    {auth.expired && <p role="status" className="mb-4 text-muted">Your session ended. Log in to continue.</p>}
+    {!client && <p role="alert" className="mb-4 text-muted">{auth.error}</p>}
+    <Button variant="secondary" className="google-sign-in" disabled={!client || Boolean(pending)} loading={pending === 'google'} loadingLabel="Opening Google…" onClick={() => {
+      if (!client) return
+      void run('google', async () => {
+        writeLocal('knowit-auth-return', next)
+        const { data, error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: callbackUrl(), skipBrowserRedirect: true } })
+        if (error) throw error
+        if (!data.url) throw new Error()
+        window.location.assign(data.url)
+      }, true)
+    }}><span className="google-mark" aria-hidden="true"><img src="/brand/google-sign-in-icon.png" alt="" width="40" height="40" /></span>Continue with Google</Button>
+    <form noValidate className="mt-5 border-t border-line pt-5" onSubmit={submit}>
+      <fieldset className="grid gap-4" disabled={!client || Boolean(pending)}>
+        <legend className="sr-only">Use email and password</legend>
+        {registering && <Input required label="Display name" name="name" autoComplete="nickname" maxLength={160} error={issues.name} onChange={() => clear('name')} />}
+        <Input required label="Email address" type="email" name="email" autoComplete="email" error={issues.email} onChange={() => clear('email')} />
+        <PasswordInput required label="Password" name="password" hint={registering ? 'Use at least 8 characters.' : undefined} autoComplete={registering ? 'new-password' : 'current-password'} error={issues.password} onChange={() => clear('password')} />
+        {registering && <PasswordInput required label="Confirm password" name="confirm" autoComplete="new-password" error={issues.confirm} onChange={() => clear('confirm')} />}
+        {error && <p role="alert" className="text-sm">{error}</p>}
+        <Button type="submit" loading={pending === 'email'} loadingLabel={registering ? 'Creating account…' : 'Logging in…'}>{registering ? 'Create account' : 'Log in'}</Button>
+      </fieldset>
+    </form>
+    <div className="mt-5 flex flex-wrap gap-4 text-sm">
+      {!registering && <Link className="text-link" to="/forgot-password">Forgot password?</Link>}
+      <Link className="text-link" state={{ returnTo: next }} to={registering ? '/login' : '/register'}>{registering ? 'Log in' : 'Create an account'}</Link>
     </div>
-  </div>
+  </AuthFrame>
 }

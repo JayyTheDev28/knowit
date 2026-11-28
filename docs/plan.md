@@ -2,7 +2,19 @@
 
 Source: [Knowit_Development_Plan.pdf](Knowit_Development_Plan.pdf), all 12 pages. Planning baseline: November 2026. The original PDFs are preserved as historical references. Phase 2.2 updates the active hosting decisions in this Markdown plan to Cloudflare Pages. See [progress](progress.md) for actual status and [design guidelines](design-guidelines.md) for the visual and interaction restrictions.
 
-## Current implementation boundary for Phase 2.2
+## Phase 4 authentication boundary
+
+Add email and Google sign-in, signup confirmation and password recovery, persistent sessions, protected workspaces, profile editing, and TOTP MFA for privileged administrators. Phase 4 adds only a minimal administrator entry. Phase 4.1 owns the full admin interface. Hosted rollout and write tests require separate approvals. [Authentication guide](authentication.md)
+
+## Phase 3.1 administrative database boundary
+
+Add database authorization for `user` and `admin`, account suspension and restoration, administrative activity logs, system settings, and platform announcements. Preserve the original user-owned schema and its privacy guarantees. Admin promotion is manual through trusted SQL. Remote migrations and authentication require approval. [Admin design and rollout](admin.md)
+
+## Phase 3 implementation boundary
+
+The eight-table database foundation uses versioned migrations, ownership constraints, and row-level security. The database provisions one profile per Auth account and backfills missing profiles with safe defaults. The corrective migration passed local and hosted signup checks. Web and future mobile clients share this database behavior. [Database guide](database.md)
+
+## Phase 2.2 deployment preparation (completed)
 
 Prepare the existing static React SPA for Cloudflare Pages Free and document the GitHub deployment, environment settings, and hosted verification. Preserve the design, routes, interactions, and original mascot assets. Phase 2.2 stops at preparation. Deployment is manual. Supabase remains the future backend and PostgreSQL provider. See the [deployment guide](deployment.md).
 
@@ -199,7 +211,7 @@ Android bottom navigation: Home, Library, Study, Profile. Planner, bookmarks, pr
 
 Later tables: `exams`, `study_plans`, `study_plan_tasks`, `achievements`, `user_achievements`. Favorites/bookmarks may initially be flags on owned records. Question options and alternative answers can use validated JSONB fields.
 
-Relationships: Auth user to profile; profile to folders, reviewers, sessions; reviewer to sections/questions; session to answers; question to answers/progress. Use foreign keys, a unique user/question progress constraint, and cascading or explicitly managed deletion. This is a conceptual schema, not final SQL; no tables are created in Phase 1.
+Relationships: Auth user to profile; profile to folders, reviewers, sessions; reviewer to sections/questions; session to answers; question to answers/progress. Phase 3 implements these relationships with owner-scoped foreign keys, unique user/question progress, and cascading or explicitly managed deletion. [Database guide](database.md)
 
 ## Security and repository (PDF page 9)
 
@@ -210,6 +222,10 @@ Relationships: Auth user to profile; profile to folders, reviewers, sessions; re
 | Validation | Runtime validation, database constraints, authenticated server-side operations, AI request limits |
 | Privacy | Private materials, secure export/deletion, minimal collection, HTTPS, protected backups |
 | Synchronization | Persist sessions/progress with duplicate prevention; handle offline conflicts when mobile offline mode is added |
+
+### Platform administration
+
+After authentication, build an admin dashboard, user management with suspension and restoration, and aggregate platform analytics. Provide announcement publishing, maintenance mode, feature controls, administrative activity logs, and system settings. Keep personal reviewers, answers, and progress private under the same ownership rules for users and admins. Add AI usage monitoring and per-user AI limits alongside AI development. [Admin routes and permissions](admin.md)
 
 Planned repository layout (future entries do not imply implementation):
 
@@ -230,7 +246,7 @@ knowit/
     migrations/    functions/     seed.sql
   docs/
     plan.md        database.md    progress.md
-    design-guidelines.md         deployment.md
+    design-guidelines.md         deployment.md    admin.md
   .gitignore
   README.md
 ```
@@ -238,6 +254,8 @@ knowit/
 Use one GitHub repository. Add shared package configuration only when mobile reuse requires it. Keep credentials and database dumps out of Git. Organize feature code by responsibility without unnecessary abstraction layers.
 
 ## Development roadmap (PDF page 10)
+
+The table preserves the source plan’s numbering. The current implementation request labels the Supabase foundation Phase 3 and defers the personal library work.
 
 | Phase | Deliverables |
 | --- | --- |
@@ -293,7 +311,7 @@ Import Tailwind in `src/index.css`:
 @import 'tailwindcss';
 ```
 
-Run `npm run dev` and open Vite's printed local address, typically <http://localhost:5173>. The PDF's next steps are to configure Supabase URL/public key using Vite environment variables, create RLS-protected migrations, test authentication, push to GitHub, and deploy. Use `.env.example` placeholders rather than secrets. Under the current task, only optional client configuration is prepared; those external and feature steps remain deferred.
+Run `npm run dev` and open Vite's printed local address, typically <http://localhost:5173>. The PDF's next steps are to configure Supabase URL/public key using Vite environment variables, create RLS-protected migrations, test authentication, push to GitHub, and deploy. Use placeholders in `.env.example`. See the [progress log](progress.md) for the verified database and deployment status.
 
 Add React Router when building navigation. Introduce `ts-fsrs`, document parsers, Gemini, and Expo SQLite only at their corresponding phases.
 
@@ -321,4 +339,4 @@ Supabase free projects may pause after inactivity; a pause is not a fixed one-mo
 
 Process documents locally where practical, avoid unnecessary realtime subscriptions/requests, keep records compact, and make AI optional. Verify provider terms before deployment; the source plan does not independently recheck current quotas.
 
-The source's first milestone is a working local and deployed React website connected to Supabase with private authentication and design guidelines recorded in the repository, followed by the library and first study mode. Local initialization, the UI foundation, and deployment preparation are complete. The first deployment and backend work remain outstanding.
+The source's first milestone is a working local and deployed React website connected to Supabase with private authentication and design guidelines recorded in the repository, followed by the library and first study mode. Local initialization, the UI foundation, and deployment preparation are complete. The Supabase foundations are deployed, with the profile correction pending production approval and hosted verification. Private authentication and the hosted frontend verification checklist remain open.

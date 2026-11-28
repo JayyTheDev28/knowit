@@ -1,6 +1,7 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { readSupabaseConfig } from './src/lib/supabase-config.ts'
 
 function shareMetadata(mode: string): Plugin {
   const configured = loadEnv(mode, process.cwd(), 'KNOWIT_SITE_ORIGIN').KNOWIT_SITE_ORIGIN?.trim()
@@ -24,6 +25,11 @@ function shareMetadata(mode: string): Plugin {
   }
 }
 
-export default defineConfig(({ mode }) => ({
-  plugins: [react(), tailwindcss(), shareMetadata(mode)],
-}))
+export default defineConfig(({ mode }) => {
+  const config = readSupabaseConfig(loadEnv(mode, process.cwd(), 'VITE_SUPABASE_'))
+  if (config.status === 'unsafe-key') {
+    throw new Error('VITE_SUPABASE_PUBLISHABLE_KEY must be a Supabase publishable or legacy anon key. Remove any privileged key before starting Vite.')
+  }
+
+  return { plugins: [react(), tailwindcss(), shareMetadata(mode)] }
+})
