@@ -1,0 +1,319 @@
+# Knowit product and development plan
+
+Source: [Knowit_Development_Plan.pdf](Knowit_Development_Plan.pdf), all 12 pages. Planning baseline: November 2026. Proposed branding and feature details may be refined during implementation. This document preserves the source requirements; it does not claim they are implemented. See [progress](progress.md) for actual status and [design guidelines](design-guidelines.md) for the complete visual and interaction restrictions.
+
+## Current implementation boundary: Phase 2.1
+
+Refine the existing UI, integrate the original Knowit two-cat logo, and add accessible, reusable motion. Preserve the Phase 2 routes and interactions. Future study motion is a style foundation only. The current task stops before Phase 3, with authentication, database work, actual study functionality, AI, and mobile deferred.
+
+## Phase 2 implementation boundary (completed)
+
+Phase 2 established the **UI/UX Foundation and Application Layout**. It covered semantic design tokens, light/dark/system themes without refresh flashing, accessible focus/contrast and reduced motion, public/application/focused-study layouts, responsive navigation, foundational UI components, a functional landing page, and minimal route shells. Verified results are in [progress.md](progress.md).
+
+Authentication, database tables, reviewer persistence, complete dashboard/study features, AI, and mobile development remain outside this phase. Application routes are explicitly unguarded previews, not authenticated areas yet. No new dependencies, deployment, commits, or pushes are required. The source roadmap's broader "System foundation" phase also includes authentication and database work; those requirements remain deferred, not removed.
+
+## Phase 1 implementation boundary (completed)
+
+The initial task authorized **Phase 1: Project Initialization only**: inspect the existing setup and dependencies; configure Tailwind through Vite; remove starter content; establish source directories; prepare React Router; show a temporary home page; prepare optional Supabase client configuration and `.env.example`; configure ignore rules; document local development and progress; run TypeScript, lint, and production build checks and resolve introduced errors.
+
+Do not implement authentication, database tables, a full dashboard, reviewer features, or mobile. Do not add unnecessary dependencies, frameworks, or automatic commits/pushes. The PDF's broader setup/first-milestone goals also mention external services, deployment, and authentication; these remain deferred under the current task. All roadmap requirements below are retained.
+
+## Product scope and experience (PDF page 1)
+
+**Knowit - Know more. Remember better.** A private, interactive reviewer for web and Android. Create study materials once, practice in different formats, and retain knowledge through personalized review.
+
+| Area | Requirement |
+| --- | --- |
+| Product | Personal reviewer and study companion |
+| Platforms | Responsive website and Android APK |
+| Approach | Web first; mobile second; one shared backend |
+| Business model | Free to use; PHP 0/month target within provider quotas |
+| Scope | Individual study only; no literal game, multiplayer, live quizzes, rankings, social discovery, groups, or virtual currency |
+
+## Technology and architecture (PDF page 2)
+
+Keep the architecture small. Use one language across the application and introduce libraries only when a specific feature requires them.
+
+| Technology | Responsibility |
+| --- | --- |
+| React + Vite | Web interface and development/build tooling |
+| TypeScript | Shared language, types, and business logic |
+| Tailwind CSS | Responsive web styling |
+| Supabase | PostgreSQL, authentication, storage, database API, server-side Edge Functions |
+| React Native + Expo | Android app, introduced later |
+| GitHub | One source repository and version control |
+| Render | Static website hosting |
+| Gemini API | Optional AI generation, introduced later |
+
+```text
+GitHub repository
+  web/       React + Vite -> Render static site
+  mobile/    React Native + Expo -> Android APK (later)
+  shared/    TypeScript types, scoring, scheduling
+                    |
+                    v
+          Supabase Auth + database API
+          PostgreSQL + Row Level Security
+          Edge Functions -> optional Gemini API
+```
+
+Both clients connect to the same Supabase project. A reviewer created on the website becomes available to the same authenticated user on mobile. Supabase remains the source of truth. No separate Express or Laravel server, Prisma ORM, microservices, or complex monorepo tooling is required.
+
+Use built-in capabilities first: React Context and hooks for state; Supabase SDK for queries; native forms and runtime validation; CSS transitions and SVG charts; React Native StyleSheet and Animated API. Add React Router for navigation, `ts-fsrs` for spaced repetition, PDF.js and Mammoth.js for document extraction, and Expo SQLite for offline study only when needed.
+
+## Design standards (PDF page 3)
+
+Fun through functionality, not decoration. The interface must be compact, content-focused, responsive, and recognizably designed for studying. Use clean sans-serif type, neutral surfaces, limited color accents, subtle borders, clear hierarchy, and consistent light/dark themes.
+
+Proposed palette: primary purple `#6C5CE7`, success green `#22C55E`, accent amber `#F59E0B`, light surface `#F5F6FA`, dark surface `#171923`.
+
+Mandatory restrictions:
+
+- Buttons and labels: no arrows on every button, little dots between words, overused eyebrow labels, or pills above headlines.
+- Typography and copy: no Instrument Serif, isolated italic words in headlines, overused "quiet" or "real," artificial two-word marketing sentences, or generic AI copy.
+- Surfaces and effects: no cream backgrounds, blurry hero glows, dithering, colored left borders, pulsing green dots, unnecessary gradients, or glassmorphism.
+- Layout: no everything-in-a-card layouts, three icon cards in a row, numbered UI sections, repetitive bento grids, or excessive nested cards.
+- Motion and data: no fade-in-on-scroll sections, sparkle icons, or fabricated statistics. Use actual data and purposeful feedback.
+- Also avoid excessive rounding, whitespace, oversized type, shadows, decorative icons, emojis, and badges.
+- Use accessible contrast, visible focus indicators, keyboard navigation, and reduced-motion options.
+
+These constraints override earlier illustrative dashboard and card-heavy mockups. Maintain them in [design-guidelines.md](design-guidelines.md), which also preserves all 58 rules from the separate design PDF.
+
+## Personal library and accounts (PDF page 4)
+
+Support registration, login, email verification, password recovery, session management, profile and preferences, account deletion, and personal data export. All materials are private by default.
+
+The dashboard prioritizes due reviews, recently studied materials, resume study, upcoming examinations, and useful learning progress. Show real data or a helpful empty state, never invented statistics.
+
+Illustrative library structure:
+
+```text
+My Library
+  Networking
+    Module 1 - Networking Basics
+    Module 2 - Network Devices
+    Final Examination
+  Database Management
+    SQL Fundamentals
+    Normalization
+  Favorites / Bookmarks / Archived Reviewers
+```
+
+| Area | Requirements |
+| --- | --- |
+| Organization | Folders, reviewers, sections, tags, search, sorting |
+| Management | Create, edit, delete, duplicate, merge, archive reviewers |
+| Access | Favorites, question bookmarks, recent reviewers |
+| Portability | Import and export personal study materials |
+| Editor | Autosave drafts, bulk editing, reorder questions, preview, hints, explanations, alternative answers, images |
+
+Manual entry is essential. Also support pasted notes, structured CSV/TXT import, text extraction from PDFs and DOCX, and optional AI generation. Users must be able to edit and verify generated content before saving. A single reviewer supports several modes where its question data is suitable; avoid duplicating material for each activity.
+
+## Interactive study modes (PDF page 5)
+
+| Mode | Requirements |
+| --- | --- |
+| Flashcards | Recall before revealing; flip, swipe, shuffle, bookmark, keyboard shortcuts, Again/Hard/Good/Easy ratings |
+| Quiz | Immediate feedback, hints, explanations, randomized choices, configurable question count |
+| Matching | Pair terms and definitions with clear visual feedback and retry opportunities |
+| Active recall | Type answers without choices; normalize case and allow configured alternate answers or self-assessment |
+| Smart Learn | Mix suitable question formats; prioritize due, unfamiliar, and frequently missed concepts |
+| Quick Review | Sessions of 5, 10, 20, or a custom number of questions across selected reviewers |
+| Exam simulation | Select reviewers, types, count, optional timer, passing score, randomization; feedback after submission, retakes, breakdown |
+| Mistake review | Collect missed questions, explain answers, offer focused retry sessions |
+
+| Question priority | Formats |
+| --- | --- |
+| Essential | Multiple choice, identification, true/false, flashcard, fill in the blanks |
+| Secondary | Matching, multiple select, enumeration |
+| Advanced | Sequencing, image identification |
+
+Text-to-speech for audio review is an optional accessibility feature. Timers are optional. No study activity may penalize breaks or restrict access to learning.
+
+## Personalized learning (PDF page 6)
+
+Track each question independently. Begin with a simple review scheduler; adopt FSRS through `ts-fsrs` once the core reviewer is stable.
+
+| Proposed mastery label | Meaning |
+| --- | --- |
+| New | Not yet studied |
+| Learning | Currently acquiring the concept |
+| Familiar | Recalled with some difficulty |
+| Proficient | Consistently recalled |
+| Mastered | Evidence of strong retention |
+
+These are proposed display labels, not scientifically precise retention percentages. A mastered question can return to practice when needed.
+
+Track answer attempts, correctness, confidence ratings, last and next review dates, review interval, and optionally response duration. Maintain one progress record per user and question. Select due and weak questions using those records.
+
+| Signal | Recommendation |
+| --- | --- |
+| Frequent mistakes | Practice weak questions |
+| Upcoming exam | Review selected subjects |
+| Recently studied | Reinforce concepts |
+| Due questions | Start spaced repetition session |
+| Limited time | Quick Review |
+| Exam preparation | Exam simulation |
+
+The personal study planner lets users set an exam date, select reviewers, choose available days and preferred daily study duration, then generate a flexible schedule balancing new questions, repeated reviews, and rest days. Support adjustable goals, preparation progress, optional reminders, and rescheduling. An initial plan may divide new questions across days, but must not confuse that estimate with total review workload.
+
+## AI, imports, and learning experience (PDF page 7)
+
+Extract text locally where possible, select question count/formats, send relevant text to an authenticated Supabase Edge Function, generate structured content using Gemini, validate output, preview/edit, then save.
+
+| Area | Requirements |
+| --- | --- |
+| Generation | Questions, flashcards, distractors, explanations, hints |
+| Transformations | Summarize notes; convert suitable questions to other formats |
+| Safeguards | Validate structured responses, limit requests, keep credentials server-side, require user review |
+| Quota handling | Manual creation and study remain functional if AI is unavailable |
+
+Inform users before sending notes to an external AI service; avoid sending sensitive personal information. Scanned PDFs may require later OCR support; initial PDF import handles extractable text.
+
+Use purposeful card flips, matching feedback, optional sounds, subtle completion celebrations, personal bests, achievements, custom themes, and focus mode. No mandatory streaks, lives, locked learning, or virtual currency.
+
+Example personal milestones: first completed session, perfect recall, mastering 100 questions, improving a previous result, creating five reviewers, completing an exam simulation. These are examples, not actual user statistics.
+
+Analytics include actual accuracy, mastery distribution, subject progress, missed questions, session/examination history, personal bests, optional study duration, activity calendar, and weekly recap. Avoid artificial metrics; provide clear definitions and empty states.
+
+## Navigation and conceptual data model (PDF page 8)
+
+Website sidebar: Home, My Library, Study, Planner, Bookmarks, Progress, Achievements, Settings. Include a Create Reviewer action and centered content.
+
+Android bottom navigation: Home, Library, Study, Profile. Planner, bookmarks, progress, achievements, and settings have dedicated screens. Study activities use full screen.
+
+| Initial table | Purpose |
+| --- | --- |
+| profiles | Account display information and preferences, linked to Supabase Auth |
+| folders | User-owned subject organization |
+| reviewers | User-owned question collections, optional folder |
+| reviewer_sections | Optional topic/chapter grouping |
+| questions | Prompt, format, answer, explanations, hints, optional JSONB properties |
+| question_progress | User/question pair, mastery, review state, schedule |
+| study_sessions | User, mode, timestamps, session summary |
+| study_answers | Session, question, submitted answer, correctness, optional rating |
+
+Later tables: `exams`, `study_plans`, `study_plan_tasks`, `achievements`, `user_achievements`. Favorites/bookmarks may initially be flags on owned records. Question options and alternative answers can use validated JSONB fields.
+
+Relationships: Auth user to profile; profile to folders, reviewers, sessions; reviewer to sections/questions; session to answers; question to answers/progress. Use foreign keys, a unique user/question progress constraint, and cascading or explicitly managed deletion. This is a conceptual schema, not final SQL; no tables are created in Phase 1.
+
+## Security and repository (PDF page 9)
+
+| Area | Requirements |
+| --- | --- |
+| Access control | Supabase Auth and RLS for every user-owned table, including child records and storage objects; test cross-account isolation |
+| Keys | Use public/publishable Supabase keys in clients; never expose service-role or Gemini secrets |
+| Validation | Runtime validation, database constraints, authenticated server-side operations, AI request limits |
+| Privacy | Private materials, secure export/deletion, minimal collection, HTTPS, protected backups |
+| Synchronization | Persist sessions/progress with duplicate prevention; handle offline conflicts when mobile offline mode is added |
+
+Planned repository layout (future entries do not imply implementation):
+
+```text
+knowit/
+  web/
+    public/
+    src/
+      assets/      components/    layouts/
+      pages/       context/       hooks/
+      services/    utils/         types/
+      lib/supabase.ts
+      App.tsx      main.tsx
+    .env.example   package.json   vite.config.ts
+  mobile/          # created during mobile phase
+  shared/          # types and reusable utilities
+  supabase/
+    migrations/    functions/     seed.sql
+  docs/
+    plan.md        database.md    progress.md
+    design-guidelines.md
+  .gitignore
+  README.md
+```
+
+Use one GitHub repository. Add shared package configuration only when mobile reuse requires it. Keep credentials and database dumps out of Git. Organize feature code by responsibility without unnecessary abstraction layers.
+
+## Development roadmap (PDF page 10)
+
+| Phase | Deliverables |
+| --- | --- |
+| 1. Project setup | Verify tools; initialize React, Vite, TypeScript, Tailwind; GitHub, Supabase, initial Render deployment (external setup deferred by current task) |
+| 2. System foundation | Brand/design rules, layouts, navigation, migrations, RLS, authentication, preferences |
+| 3. Personal library | Folder/reviewer CRUD, editor, essential question types, search, sorting, bookmarks, favorites, archive, duplicate |
+| 4. Interactive learning | Flashcards, quizzes, matching, recall, quick review, exam simulation, results, mistakes |
+| 5. Smart learning | Answer history, mastery, spaced repetition, adaptive selection, recommendations |
+| 6. Learning experience | Purposeful animations, optional sounds, achievements, personal bests, analytics, dark mode, focus mode |
+| 7. AI and imports | TXT/CSV, PDF/DOCX extraction, secure AI functions, validation, preview, quota handling |
+| 8. Study planner | Exam calendar, associated reviewers, flexible schedules, progress, optional reminders |
+| 9. Mobile application | Expo setup, authentication, library/study modes, shared logic, offline storage, synchronization, Android APK |
+| 10. Production | Functionality/security/performance tests, backups, quota monitoring, web deployment, APK distribution |
+
+Release milestones: v0.1 infrastructure and authentication; v0.2 library/editor; v0.3 interactive study modes (MVP); v0.4 smart learning; v0.5 analytics/experience; v0.6 AI/imports; v0.7 planner; v0.8 Android; v0.9 offline/sync; v1.0 stable release.
+
+The MVP must be usable without AI, offline mode, or mobile. Release in small increments and verify each feature before adding dependencies. Completing the current initialization task does not complete v0.1.
+
+## Initial setup from the source (PDF page 11)
+
+Start on Windows using the existing editor. Mobile dependencies wait until the web app is stable. The following are the PDF's proposed setup instructions, not a record of commands executed here. Do not recreate the existing project; follow the root README for current local setup.
+
+```powershell
+node -v
+npm -v
+git --version
+
+cd "$HOME\Desktop"
+mkdir knowit
+cd knowit
+git init
+mkdir docs
+mkdir shared
+mkdir supabase
+npm create vite@latest web -- --template react-ts
+cd web
+npm install
+npm install tailwindcss @tailwindcss/vite
+npm install @supabase/supabase-js
+```
+
+Add the Tailwind Vite plugin alongside the existing React plugin:
+
+```ts
+import tailwindcss from '@tailwindcss/vite'
+// plugins: [react(), tailwindcss()]
+```
+
+Import Tailwind in `src/index.css`:
+
+```css
+@import 'tailwindcss';
+```
+
+Run `npm run dev` and open Vite's printed local address, typically <http://localhost:5173>. The PDF's next steps are to configure Supabase URL/public key using Vite environment variables, create RLS-protected migrations, test authentication, push to GitHub, and deploy. Use `.env.example` placeholders rather than secrets. Under the current task, only optional client configuration is prepared; those external and feature steps remain deferred.
+
+Add React Router when building navigation. Introduce `ts-fsrs`, document parsers, Gemini, and Expo SQLite only at their corresponding phases.
+
+## Deployment and maintenance (PDF page 12)
+
+| Service | Cost target |
+| --- | --- |
+| GitHub | PHP 0 for repository and eligible automation |
+| Render static site | PHP 0; provider subdomain |
+| Supabase free tier | PHP 0 for backend/auth/database within quotas |
+| Gemini free tier | Optional; subject to model quotas and availability |
+| Android local APK | PHP 0 for local compilation and direct distribution |
+
+Target monthly expense is PHP 0. Free plans are not guaranteed forever; quotas/policies may change. Custom domains, app-store registration, and paid cloud builds are excluded. Proposed URL: `knowit.onrender.com`, subject to availability. These are source planning assumptions, not independently verified current prices or quotas.
+
+Deployment checklist: connect GitHub to Render; set root to `web`, build using `npm ci` and `npm run build`, publish `dist`; configure SPA fallback for client routing; set public Supabase environment variables; test authentication/protected routes on the deployed site.
+
+| Frequency | Maintenance |
+| --- | --- |
+| Weekly | Check availability; make secure database backups |
+| Monthly | Review usage, security policies, dependency updates |
+| Quarterly | Test database backup restoration |
+
+Supabase free projects may pause after inactivity; a pause is not a fixed one-month subscription expiration. Monitor status and restore when necessary under applicable provider rules. Store backups privately outside the source repository. Use legitimate maintenance automation only within free limits.
+
+Process documents locally where practical, avoid unnecessary realtime subscriptions/requests, keep records compact, and make AI optional. Verify provider terms before deployment; the source plan does not independently recheck current quotas.
+
+The source's first milestone is a working local and deployed React website connected to Supabase with private authentication and design guidelines recorded in the repository, followed by the library and first study mode. Phase 1 covered local initialization and documentation; the current Phase 2 task adds the UI foundation only. The broader first milestone remains incomplete.

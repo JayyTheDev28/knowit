@@ -1,0 +1,31 @@
+# Dependencies and generated output
+node_modules/
+dist/
+dist-ssr/
+coverage/
+*.tsbuildinfo
+
+# Environment secrets; keep the documented template
+.env
+.env.*
+!.env.example
+*.local
+
+# Private database exports/backups
+*.dump
+*.backup
+backups/
+
+# Logs and editor files
+logs/
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

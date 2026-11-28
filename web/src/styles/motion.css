@@ -1,0 +1,145 @@
+:root {
+  --motion-press: 120ms;
+  --motion-hover: 170ms;
+  --motion-dropdown: 170ms;
+  --motion-tooltip: 120ms;
+  --motion-dialog: 220ms;
+  --motion-page: 230ms;
+  --motion-flip: 400ms;
+  --motion-feedback: 340ms;
+  --motion-progress: 480ms;
+  --motion-completion: 1000ms;
+  --motion-mascot: 4200ms;
+  --ease-soft: cubic-bezier(0.22, 0.7, 0.32, 1);
+  --ease-spring: cubic-bezier(0.22, 0.85, 0.42, 1.12);
+  --ease-flip: cubic-bezier(0.35, 0.05, 0.22, 1);
+  --delay-tooltip: 65ms;
+  --delay-celebration: 55ms;
+  --press-distance: 2px;
+  --lift-distance: 5px;
+  --study-distance: 10px;
+  --press-scale: 0.985;
+  --enter-scale: 0.98;
+  --motion-shadow: box-shadow var(--motion-hover) var(--ease-soft);
+}
+
+@layer components {
+  .brand-hero .brand-art { animation: mascot-settle var(--motion-mascot) var(--ease-soft) 1 both; }
+  :root[data-tab-hidden] .brand-hero .brand-art { animation-play-state: paused; }
+  @media (hover: hover) and (pointer: fine) {
+    .brand-hero { transition: rotate var(--motion-page) var(--ease-spring); }
+    .brand-hero:hover { rotate: -2deg; }
+  }
+  .route-enter { animation: arrive var(--motion-page) var(--ease-soft) both; }
+  .answer-reveal { animation: arrive var(--motion-page) var(--ease-soft) both; }
+  .checkbox-control:checked { animation: selection-pop var(--motion-hover) var(--ease-spring); }
+  .toast { animation: toast-in var(--motion-dialog) var(--ease-spring) both; }
+  .toast[data-closing] { animation: toast-out var(--motion-hover) var(--ease-soft) both; pointer-events: none; }
+
+  /* Native dialog modality and focus apply immediately. Discrete transitions are progressive enhancement. */
+  .dialog[open] { animation: dialog-in var(--motion-dialog) var(--ease-spring) both; }
+  .dialog[data-variant='navigation'] { --panel-lift: var(--study-distance); }
+  .dialog:not([open]), .dialog:not([open])::backdrop { pointer-events: none; }
+  @supports (transition-behavior: allow-discrete) {
+    .dialog {
+      opacity: 0;
+      translate: 0 var(--panel-lift, var(--lift-distance));
+      scale: var(--enter-scale);
+      transition: opacity var(--motion-dialog) var(--ease-soft), translate var(--motion-dialog) var(--ease-spring), scale var(--motion-dialog) var(--ease-spring), display var(--motion-dialog) allow-discrete, overlay var(--motion-dialog) allow-discrete;
+    }
+    .dialog[open] { opacity: 1; translate: 0; scale: 1; animation: none; }
+    .dialog::backdrop { opacity: 0; transition: opacity var(--motion-dialog) var(--ease-soft), display var(--motion-dialog) allow-discrete, overlay var(--motion-dialog) allow-discrete; }
+    .dialog[open]::backdrop { opacity: 1; }
+    @starting-style {
+      .dialog[open] { opacity: 0; translate: 0 var(--panel-lift, var(--lift-distance)); scale: var(--enter-scale); }
+      .dialog[open]::backdrop { opacity: 0; }
+    }
+  }
+
+  .dropdown-menu {
+    --menu-offset: calc(-1 * var(--lift-distance));
+    transition: opacity var(--motion-dropdown) var(--ease-soft), translate var(--motion-dropdown) var(--ease-spring), display var(--motion-dropdown) allow-discrete;
+  }
+  .dropdown-menu[data-side='top'] { --menu-offset: var(--lift-distance); }
+  .dropdown-menu[hidden] { opacity: 0; translate: 0 var(--menu-offset); pointer-events: none; }
+  .tooltip-bubble { transition: opacity var(--motion-tooltip) var(--ease-soft), translate var(--motion-tooltip) var(--ease-soft), display var(--motion-tooltip) allow-discrete; }
+  .tooltip-bubble:not([hidden]) { transition-delay: var(--delay-tooltip); }
+  .tooltip-bubble[hidden] { opacity: 0; translate: 0 2px; pointer-events: none; }
+  @starting-style {
+    .dropdown-menu:not([hidden]) { opacity: 0; translate: 0 var(--menu-offset); }
+    .tooltip-bubble:not([hidden]) { opacity: 0; translate: 0 2px; }
+  }
+
+  /* Opt-in styles for future study screens. Data and accessible state belong to the caller. */
+  .study-card { perspective: 900px; }
+  .study-card-inner { display: grid; transform-style: preserve-3d; transition: transform var(--motion-flip) var(--ease-flip); }
+  .study-card[data-flipped='true'] .study-card-inner { transform: rotateY(180deg); }
+  .study-card-face { grid-area: 1 / 1; backface-visibility: hidden; }
+  .study-card-face[data-side='answer'] { transform: rotateY(180deg); }
+  .study-card-stack { transition: translate var(--motion-flip) var(--ease-spring), scale var(--motion-flip) var(--ease-spring), opacity var(--motion-flip) var(--ease-soft); }
+  .study-card-stack[data-depth='behind'] { translate: 0 6px; scale: 0.98; opacity: 0.8; }
+  .study-card-swipe { animation: study-swipe var(--motion-feedback) var(--ease-soft) both; }
+  .study-card-swipe[data-direction='left'] { --swipe-direction: -1; }
+  .study-answer-correct { animation: selection-pop var(--motion-feedback) var(--ease-spring); }
+  .study-answer-incorrect { animation: answer-shake var(--motion-feedback) var(--ease-soft); }
+  .study-match-complete, .study-achievement { animation: selection-pop var(--motion-feedback) var(--ease-spring); }
+  .study-question-enter { animation: arrive var(--motion-page) var(--ease-soft) both; }
+  .study-progress-fill { display: block; width: 100%; transform-origin: left; scale: var(--progress-ratio, 0) 1; transition: scale var(--motion-progress) var(--ease-soft); }
+  .study-mastery, .study-tab { transition: color var(--motion-hover) var(--ease-soft), background-color var(--motion-hover) var(--ease-soft), border-color var(--motion-hover) var(--ease-soft); }
+  .study-tab[aria-selected='true'] { color: var(--primary); border-color: var(--primary); }
+  .study-session-complete { animation: completion-settle var(--motion-completion) var(--ease-spring); }
+  .study-confetti { position: relative; pointer-events: none; }
+  .study-confetti > span {
+    position: absolute;
+    width: 0.35rem;
+    height: 0.6rem;
+    border-radius: 2px;
+    background: var(--confetti-color, var(--primary));
+    opacity: 0;
+    animation: confetti-settle var(--motion-completion) var(--ease-soft) calc(var(--particle, 0) * var(--delay-celebration)) both;
+  }
+
+  .focus-layout .brand-hero .brand-art { animation: none; }
+  .focus-layout .study-confetti { display: none; }
+}
+
+@keyframes mascot-settle {
+  0% { translate: 0 3px; scale: 0.985; }
+  32% { translate: 0 -5px; scale: 1.018; }
+  72% { translate: 0 1px; scale: 1; }
+  100% { translate: 0; scale: 1; }
+}
+@keyframes arrive { from { opacity: 0.75; translate: 0 var(--lift-distance); } }
+@keyframes dialog-in { from { opacity: 0; translate: 0 var(--panel-lift, var(--lift-distance)); scale: var(--enter-scale); } }
+@keyframes toast-in { from { opacity: 0; translate: 0 var(--study-distance); } }
+@keyframes toast-out { to { opacity: 0; translate: 0 var(--lift-distance); } }
+@keyframes selection-pop { 40% { scale: 1.06; } }
+@keyframes answer-shake { 25%, 70% { translate: -3px 0; } 48%, 86% { translate: 3px 0; } }
+@keyframes study-swipe { to { opacity: 0; translate: calc(var(--swipe-direction, 1) * 2rem) 0; rotate: calc(var(--swipe-direction, 1) * 3deg); } }
+@keyframes completion-settle { 28% { scale: 1.025; } 62% { scale: 0.995; } }
+@keyframes confetti-settle { 15% { opacity: 0.9; } 90%, 100% { opacity: 0; translate: var(--particle-x, 12px) var(--particle-y, 36px); rotate: 85deg; } }
+
+/* State stays explicit when motion is shortened. Remove decorative motion entirely. */
+:root[data-motion='reduced'] *, :root[data-motion='reduced'] *::before, :root[data-motion='reduced'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0ms !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}
+:root[data-motion='reduced'] :is(.brand-hero, .brand-hero .brand-art, .btn-primary:active) { animation: none; rotate: none; translate: none; scale: none; }
+:root[data-motion='reduced'] .study-confetti { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+  :is(.brand-hero, .brand-hero .brand-art, .btn-primary:active) { animation: none; rotate: none; translate: none; scale: none; }
+  .study-confetti { display: none; }
+}
