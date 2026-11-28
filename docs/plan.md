@@ -1,10 +1,14 @@
 # Knowit product and development plan
 
-Source: [Knowit_Development_Plan.pdf](Knowit_Development_Plan.pdf), all 12 pages. Planning baseline: November 2026. Proposed branding and feature details may be refined during implementation. This document preserves the source requirements; it does not claim they are implemented. See [progress](progress.md) for actual status and [design guidelines](design-guidelines.md) for the complete visual and interaction restrictions.
+Source: [Knowit_Development_Plan.pdf](Knowit_Development_Plan.pdf), all 12 pages. Planning baseline: November 2026. The original PDFs are preserved as historical references. Phase 2.2 updates the active hosting decisions in this Markdown plan to Cloudflare Pages. See [progress](progress.md) for actual status and [design guidelines](design-guidelines.md) for the visual and interaction restrictions.
 
-## Current implementation boundary: Phase 2.1
+## Current implementation boundary for Phase 2.2
 
-Refine the existing UI, integrate the original Knowit two-cat logo, and add accessible, reusable motion. Preserve the Phase 2 routes and interactions. Future study motion is a style foundation only. The current task stops before Phase 3, with authentication, database work, actual study functionality, AI, and mobile deferred.
+Prepare the existing static React SPA for Cloudflare Pages Free and document the GitHub deployment, environment settings, and hosted verification. Preserve the design, routes, interactions, and original mascot assets. Phase 2.2 stops at preparation. Deployment is manual. Supabase remains the future backend and PostgreSQL provider. See the [deployment guide](deployment.md).
+
+## Phase 2.1 implementation boundary (completed)
+
+Phase 2.1 refined the existing UI, integrated the original Knowit two-cat logo, and added accessible, reusable motion. Future study motion is a style foundation only. Authentication, database work, actual study functionality, AI, and mobile remain deferred.
 
 ## Phase 2 implementation boundary (completed)
 
@@ -42,12 +46,12 @@ Keep the architecture small. Use one language across the application and introdu
 | Supabase | PostgreSQL, authentication, storage, database API, server-side Edge Functions |
 | React Native + Expo | Android app, introduced later |
 | GitHub | One source repository and version control |
-| Render | Static website hosting |
+| Cloudflare Pages Free | Static frontend hosting and GitHub-based previews |
 | Gemini API | Optional AI generation, introduced later |
 
 ```text
 GitHub repository
-  web/       React + Vite -> Render static site
+  web/       React + Vite -> Cloudflare Pages static site
   mobile/    React Native + Expo -> Android APK (later)
   shared/    TypeScript types, scoring, scheduling
                     |
@@ -226,7 +230,7 @@ knowit/
     migrations/    functions/     seed.sql
   docs/
     plan.md        database.md    progress.md
-    design-guidelines.md
+    design-guidelines.md         deployment.md
   .gitignore
   README.md
 ```
@@ -237,8 +241,9 @@ Use one GitHub repository. Add shared package configuration only when mobile reu
 
 | Phase | Deliverables |
 | --- | --- |
-| 1. Project setup | Verify tools; initialize React, Vite, TypeScript, Tailwind; GitHub, Supabase, initial Render deployment (external setup deferred by current task) |
+| 1. Project setup | Verify tools, initialize React, Vite, TypeScript and Tailwind, and prepare GitHub and Supabase configuration |
 | 2. System foundation | Brand/design rules, layouts, navigation, migrations, RLS, authentication, preferences |
+| 2.2. Deployment preparation | Prepare the static frontend for Cloudflare Pages and document the manual first deployment |
 | 3. Personal library | Folder/reviewer CRUD, editor, essential question types, search, sorting, bookmarks, favorites, archive, duplicate |
 | 4. Interactive learning | Flashcards, quizzes, matching, recall, quick review, exam simulation, results, mistakes |
 | 5. Smart learning | Answer history, mastery, spaced repetition, adaptive selection, recommendations |
@@ -292,19 +297,19 @@ Run `npm run dev` and open Vite's printed local address, typically <http://local
 
 Add React Router when building navigation. Introduce `ts-fsrs`, document parsers, Gemini, and Expo SQLite only at their corresponding phases.
 
-## Deployment and maintenance (PDF page 12)
+## Deployment and maintenance (updated from PDF page 12)
 
 | Service | Cost target |
 | --- | --- |
 | GitHub | PHP 0 for repository and eligible automation |
-| Render static site | PHP 0; provider subdomain |
+| Cloudflare Pages Free | PHP 0 target within plan limits, using the assigned `pages.dev` subdomain |
 | Supabase free tier | PHP 0 for backend/auth/database within quotas |
 | Gemini free tier | Optional; subject to model quotas and availability |
 | Android local APK | PHP 0 for local compilation and direct distribution |
 
-Target monthly expense is PHP 0. Free plans are not guaranteed forever; quotas/policies may change. Custom domains, app-store registration, and paid cloud builds are excluded. Proposed URL: `knowit.onrender.com`, subject to availability. These are source planning assumptions, not independently verified current prices or quotas.
+Target monthly expense is PHP 0 within provider quotas. Custom domains, app-store registration, and paid cloud builds are excluded from the cost target. `knowit` is the requested Cloudflare Pages project name. Confirm the assigned production origin after project creation. [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/)
 
-Deployment checklist: connect GitHub to Render; set root to `web`, build using `npm ci` and `npm run build`, publish `dist`; configure SPA fallback for client routing; set public Supabase environment variables; test authentication/protected routes on the deployed site.
+Connect the GitHub repository to Cloudflare Pages using `main`, React (Vite), root `web`, build command `npm run build`, and output `dist`. Use the default SPA fallback, set `KNOWIT_SITE_ORIGIN` after confirming the production domain, and run the hosted verification checklist. Configure public Supabase variables and test authentication and protected routes when those features exist. [Deployment guide](deployment.md)
 
 | Frequency | Maintenance |
 | --- | --- |
@@ -316,4 +321,4 @@ Supabase free projects may pause after inactivity; a pause is not a fixed one-mo
 
 Process documents locally where practical, avoid unnecessary realtime subscriptions/requests, keep records compact, and make AI optional. Verify provider terms before deployment; the source plan does not independently recheck current quotas.
 
-The source's first milestone is a working local and deployed React website connected to Supabase with private authentication and design guidelines recorded in the repository, followed by the library and first study mode. Phase 1 covered local initialization and documentation; the current Phase 2 task adds the UI foundation only. The broader first milestone remains incomplete.
+The source's first milestone is a working local and deployed React website connected to Supabase with private authentication and design guidelines recorded in the repository, followed by the library and first study mode. Local initialization, the UI foundation, and deployment preparation are complete. The first deployment and backend work remain outstanding.

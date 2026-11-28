@@ -69,8 +69,49 @@ async function screenshot(name) {
 }
 function pass(message) { console.log(`PASS: ${message}`) }
 
+async function verifyProductionAssets() {
+  const origin = 'http://127.0.0.1:4173'
+  const shell = await fetch(origin)
+  assert.equal(shell.status, 200)
+  const html = await shell.text()
+  assert.match(html, /property="og:title" content="Knowit/)
+  assert.match(html, /property="og:description" content="[^"]+"/)
+  assert.match(html, /property="og:image" content="(?:https:\/\/[^"/]+)?\/og-image\.png"/)
+  assert.match(html, /property="og:image:width" content="1200"/)
+  assert.match(html, /property="og:image:height" content="630"/)
+  assert.match(html, /rel="icon"[^>]+href="\/brand\/knowit-logo\.svg"/)
+
+  const script = html.match(/src="(\/assets\/[^"/]+\.js)"/)?.[1]
+  const stylesheet = html.match(/href="(\/assets\/[^"/]+\.css)"/)?.[1]
+  assert.ok(script && stylesheet, 'The shell references compiled JS and CSS')
+  assert.ok(html.indexOf('src="/theme.js"') >= 0 && html.indexOf('src="/theme.js"') < html.indexOf(script))
+  const types = [
+    [script, /javascript/], [stylesheet, /text\/css/], ['/theme.js', /javascript/],
+    ['/brand/knowit-logo.svg', /image\/svg\+xml/], ['/brand/knowit-logo.png', /image\/png/], ['/og-image.png', /image\/png/],
+  ]
+  for (const [path, type] of types) {
+    const asset = await fetch(origin + path)
+    assert.equal(asset.status, 200, path)
+    assert.match(asset.headers.get('content-type') ?? '', type, path)
+    if (path.startsWith('/assets/')) continue
+    const bytes = Buffer.from(await asset.arrayBuffer())
+    assert.deepEqual(bytes, await readFile(`public${path}`), path)
+    if (path === '/og-image.png') {
+      assert.equal(bytes.readUInt32BE(16), 1200)
+      assert.equal(bytes.readUInt32BE(20), 630)
+    }
+  }
+
+  assert.equal(existsSync('dist/404.html'), false, 'A top-level 404.html disables Pages’ SPA fallback')
+  const deepLink = await fetch(`${origin}/app/study/session`, { headers: { Accept: 'text/html' } })
+  assert.equal(deepLink.status, 200)
+  assert.equal(await deepLink.text(), html)
+  pass('Local production shell, direct route response, JS/CSS, early theme script, favicon, and 1200 × 630 Open Graph image verified.')
+}
+
 try {
   production = await preview({ preview: { host: '127.0.0.1', port: 4173, strictPort: true } })
+  await verifyProductionAssets()
   development = await createServer({ server: { host: '127.0.0.1', port: 5174, strictPort: true } })
   await development.listen()
   browser = spawn(executable, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-extensions', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { windowsHide: true, stdio: 'ignore' })
@@ -158,6 +199,17 @@ try {
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, `landing overflows at ${width}px`)
   }
   pass('All requested pages, focused study shell, and both fallbacks load at 320/375/768/1280/1600px with one main landmark and no horizontal overflow.')
+
+  await goto('/app/study/session', 'Room to focus')
+  await evaluate('window.knowitBeforeRefresh = true')
+  await command('Page.reload', { ignoreCache: true })
+  await waitFor(`!window.knowitBeforeRefresh && location.pathname === '/app/study/session' && document.querySelector('h1')?.textContent === 'Room to focus'`)
+  assert.equal(await evaluate('document.documentElement.dataset.theme'), 'light')
+  assert.equal(await evaluate(`(async () => {
+    const icon = new Image(); icon.src = document.querySelector('link[rel=icon]').href;
+    await icon.decode(); return icon.naturalWidth > 0;
+  })()`), true)
+  pass('Hard refresh preserves the nested route and persisted light theme. Chromium decodes the official SVG favicon.')
 
   await goto('/login', 'Log in to Knowit')
   await delay(250)

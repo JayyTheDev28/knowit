@@ -4,7 +4,42 @@ Updated: 2026-11-28 (Asia/Shanghai).
 
 ## Current scope
 
-Phase 1, Phase 2, and Phase 2.1 are complete within their requested scopes. Phase 2.1 closes with branding, visual refinement, and motion. Phase 3, authentication, database work, real reviewer data and study sessions, AI, and mobile remain planned.
+Phases 1, 2, 2.1, and 2.2 are complete within their requested scopes. Cloudflare Pages Free is the official static frontend host. Phase 2.2 prepared the build and deployment workflow locally. The first Cloudflare deployment and hosted checks remain manual and unverified. Phase 3, authentication, database work, real reviewer data and study sessions, AI, and mobile remain planned.
+
+## Phase 2.2 deployment preparation
+
+- Inspected the static build, React Router, assets, early theme script, Supabase configuration, Git ignore rules, and GitHub remote. The current production branch is `main`.
+- Documented the Cloudflare Pages project `knowit` using React (Vite), root `web`, build command `npm run build`, and output `dist` on Free. Pinned Node.js `24.19.0` in `web/.node-version` to match the verified runtime and web package requirement.
+- Kept Cloudflare Pages’ default SPA fallback and caching. The artifact has `index.html` at its root and no `404.html`, `_redirects`, or `_headers` there. [Cloudflare serving behavior](https://developers.cloudflare.com/pages/configuration/serving-pages/)
+- Added `KNOWIT_SITE_ORIGIN` as an optional build setting. After the stable HTTPS origin is set, Vite writes absolute Open Graph URLs in the initial HTML. The unconfigured build keeps the local image path. Phase 2.2 did not establish a live production origin.
+- Documented the GitHub connection, first deployment, branch previews, environment variables, troubleshooting, rollback, future Supabase authentication redirects, and hosted checks. Supabase remains the future backend and PostgreSQL provider. [Deployment guide](deployment.md)
+- Preserved the original PDF references, mascot files, frontend code, animations, and dependency set. No repository or hosting service was changed externally.
+
+## Phase 2.2 local verification
+
+| Check | Result |
+| --- | --- |
+| ESLint, TypeScript, and Vite production build | `npm.cmd run lint`, `npm.cmd run typecheck`, and `npm.cmd run build` passed with Node 24.19.0 |
+| Existing Chromium suite | `npm.cmd run test:browser` passed with deployment-specific checks added. Tests used local Vite servers and isolated Chromium |
+| Routing and responsive layout | Local preview served the SPA shell at a nested path. Direct route loads, both fallback screens, and a hard refresh of `/app/study/session` passed. Pages were tested at 320, 375, 768, 1280, and 1600px |
+| Theme and motion | Persisted light theme survived a hard refresh. Persisted dark mode applied before the app bundle ran. System and local reduced-motion preferences, landing logo motion, and existing interaction checks passed |
+| Production assets | Compiled JS and CSS, blocking `/theme.js`, the favicon SVG, both mascot formats, and the 1200 × 630 PNG returned successful responses with expected content types. Chromium decoded the favicon and verified the SVG logo’s transparency |
+| Open Graph metadata | Checked the raw build HTML with no origin and with an example HTTPS origin. The configured build emitted absolute `og:url` and `og:image`. An invalid origin was rejected with a clear error |
+| Supabase and runtime | The production preview rendered without Supabase variables, runtime exceptions, unexpected failed requests, or outbound backend calls |
+| Git hygiene and preservation | Only `web/.env.example` was tracked among environment-file candidates. Verified ignore rules for real environment files and build output. The targeted scan found no tracked matches for common secret-key or credential patterns. Frontend source, historical PDFs, mascot assets, and package files match the Phase 2.1 commit |
+
+Local Vite verification does not exercise Cloudflare’s edge or dashboard. Still to verify are the actual project, stable HTTPS origin, GitHub preview workflow, edge deep-link and asset serving, and public sharing preview. Manual screen-reader, Safari, Firefox, and physical-device checks remain outstanding. The hosted checks are listed in the [deployment guide](deployment.md#hosted-verification-checklist).
+
+## Phase 2.2 file inventory
+
+| Change | Files |
+| --- | --- |
+| Added | `docs/deployment.md`, `web/.node-version` |
+| Updated project documentation | `AGENTS.md`, `README.md`, `docs/plan.md`, `docs/progress.md`, `web/README.md` |
+| Updated build configuration and template | `web/vite.config.ts`, `web/.env.example` |
+| Updated local verification | `web/tests/browser.mjs` |
+
+The sections below retain the records from earlier phases.
 
 ## Phase 2.1 implementation
 
@@ -30,7 +65,7 @@ Phase 1, Phase 2, and Phase 2.1 are complete within their requested scopes. Phas
 | Contrast | Tested text pairs met 4.5:1. Form boundaries and tested focus colors met 3:1 |
 | Browser runtime and network | No runtime exceptions, unexpected failed page loads, or external page requests |
 
-The browser suite is a local Chromium check. Manual screen-reader, Safari, Firefox, physical-device, and hosted sharing-preview verification remain outstanding. Overlay exits use progressive CSS support where available, with immediate dismissal as the fallback. Add the absolute Open Graph image URL when the public host is assigned.
+The browser suite is a local Chromium check. Manual screen-reader, Safari, Firefox, physical-device, and hosted sharing-preview verification remain outstanding. Overlay exits use progressive CSS support where available, with immediate dismissal as the fallback. Phase 2.2 documents how to set the absolute Open Graph image URL once the production origin is known.
 
 ## Phase 2.1 file inventory
 
@@ -110,7 +145,7 @@ Run locally with `cd web` then `npm.cmd run dev`. No credentials or manual confi
 
 Later phases must implement actual authentication, route protection, database migrations/RLS, real reviewer creation/storage, study sessions, dashboard data, planner functionality, progress/achievements, and account preferences. AI and mobile remain unstarted. Supabase configuration is still prepared but unused. There are no tables, account requests, or backend calls.
 
-Before eventual hosting, configure the SPA fallback and public Supabase environment variables when needed, use an absolute Open Graph image URL on the final host, and verify deployed behavior. No service setup, deployment, commit, or push was performed.
+Phase 2 deferred hosting setup and deployment. Phase 2.2 now documents Cloudflare Pages’ default SPA fallback, production Open Graph configuration, and future public Supabase environment variables.
 
 ---
 
@@ -168,7 +203,7 @@ No unresolved Phase 1 implementation errors were found. Browser checks are limit
 
 No credentials are required for Phase 1. Later, populate `web/.env.local` with the Supabase project URL and public/publishable key, then restart Vite. Backend connectivity has not been tested.
 
-Authentication, profiles/preferences, database schema/migrations/RLS, full navigation/layouts, dashboard, library, all study modes, scheduling, AI/imports, analytics, planner, and mobile have not started. Dark mode and the 1200 x 630 sharing image are retained future design requirements. No database tables, mobile app, external Supabase/Render/GitHub setup, deployment, commits, or pushes are performed.
+Authentication, profiles/preferences, database schema/migrations/RLS, full navigation/layouts, dashboard, library, all study modes, scheduling, AI/imports, analytics, planner, and mobile had not started at the end of Phase 1. Dark mode and the 1200 x 630 sharing image were future design requirements. External service setup and deployment were deferred.
 
 ## File change inventory
 

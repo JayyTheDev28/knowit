@@ -2,11 +2,11 @@
 
 Knowit is a personal reviewer and study companion. The product is planned for a responsive website first and an Android app later, with one shared Supabase backend.
 
-Phase 2.1 refines the UI foundation with the official Knowit logo, a refreshed landing page, tactile controls, and optional motion. The preview includes light, dark, and device themes, responsive layouts, a focused study layout, accessible controls, and page shells. Authentication, database work, reviewer persistence, study tools, AI, and mobile remain planned. The application routes are openly accessible previews.
+The preview includes the official Knowit logo, a landing page, light, dark, and device themes, responsive layouts, a focused study layout, accessible controls, and optional motion. Phase 2.2 prepares the static frontend for Cloudflare Pages. Authentication, database work, reviewer persistence, study tools, AI, and mobile remain planned. The application routes are openly accessible previews.
 
 ## Local development
 
-Use Node.js 24 LTS and npm. This setup was inspected with Node 24.19.0, npm 11.17.0, and Git 2.51.0 on Windows. Run package commands inside `web/`; the repository root is not an npm package.
+Use Node.js 24 and npm. `web/.node-version` pins 24.19.0 for Cloudflare Pages and compatible local version managers. This setup was inspected with npm 11.17.0 and Git 2.51.0 on Windows. Run package commands inside `web/`.
 
 ```powershell
 cd web
@@ -41,9 +41,15 @@ npm.cmd run build
 npm.cmd run preview
 ```
 
-`build` runs TypeScript and emits the static application into `web/dist/`. `preview` serves that build locally; it is not a production server. A future static host must rewrite unmatched paths to `/index.html` for client-side routing. Before public deployment, replace the relative Open Graph image URL with the absolute URL on the final host.
+`build` runs TypeScript and emits the static application into `web/dist/`. `preview` serves that output locally for verification.
 
 Run `npm.cmd run test:browser` after building for the dependency-free Chromium browser checks. Chrome/Edge is detected on Windows; Linux Chromium/Chrome is also detected, or set `KNOWIT_BROWSER` to the installed browser executable. The runner temporarily uses ports 4173 and 5174, an isolated browser profile, and ignored files under `node_modules/.tmp/`. It stops its servers and browser at completion. The UI fixture is available only through the development server at `/tests/fixtures/ui.html`; it is not included in the production build or application navigation.
+
+## Hosting
+
+Cloudflare Pages Free hosts the static frontend. The Git-connected `knowit` project uses `main`, React (Vite), root `web`, build command `npm run build`, and output `dist`. The build uses Pages’ default SPA fallback and caching. Supabase will provide the backend and PostgreSQL database in a later phase. [Cloudflare React deployment guide](https://developers.cloudflare.com/pages/framework-guides/deploy-a-react-site/)
+
+After confirming the actual production origin, set `KNOWIT_SITE_ORIGIN` in Cloudflare’s Production environment and rebuild to emit absolute Open Graph URLs. The first build works without this value or Supabase credentials. Follow the manual GitHub connection, preview, verification, and rollback steps in the [deployment guide](docs/deployment.md).
 
 ## Routes and local preferences
 
@@ -97,6 +103,7 @@ Empty directories contain `.gitkeep` placeholders. Add implementations as needed
 - [Development plan](docs/plan.md): complete product roadmap transcribed from the source PDF, with the current implementation boundary.
 - [Design guidelines](docs/design-guidelines.md): all source design rules and accessibility constraints.
 - [Progress](docs/progress.md): implementation status, checks, limitations, and deferred work.
+- [Deployment](docs/deployment.md): Cloudflare Pages setup and hosted verification.
 - [Tailwind Vite integration](https://tailwindcss.com/docs/installation/using-vite), [React Router declarative setup](https://reactrouter.com/start/declarative/installation), and [Supabase client setup](https://supabase.com/docs/reference/javascript/initializing): official implementation references.
 
-No dependencies were added in Phase 2. Future libraries, hosting setup, Supabase resources, authentication, and feature development wait for their respective phases. No deployment, commit, or push is part of this work.
+Phase 2.2 covers local deployment preparation. The first Cloudflare Pages deploy and hosted verification are manual steps.
