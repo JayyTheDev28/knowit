@@ -1,10 +1,81 @@
+import { useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { db, documentById, library, message, persist, useResource, type Summary } from '../library/data'
+import { copyMaterial } from '../library/material'
 import { PageHeading } from '../components/PageHeading'
-import { LinkButton } from '../components/ui/Button'
-import { EmptyState } from '../components/ui/States'
+import { Button, LinkButton } from '../components/ui/Button'
+import { Input, Select } from '../components/ui/Fields'
+import { Dropdown } from '../components/ui/Dropdown'
+import { Dialog } from '../components/ui/Dialog'
+import { LoadingState, EmptyState, ErrorState } from '../components/ui/States'
+import { useToast } from '../context/toast-context'
 
+type Action = 'New folder'|'Rename folder'|'Delete folder'|'Rename reviewer'|'Move reviewer'|'Delete reviewer'|'Duplicate reviewer'
 export default function LibraryPage() {
-  return <>
-    <div className="flex flex-wrap items-start justify-between gap-4"><PageHeading title="My library" description="Your subjects, questions, and explanations in one place." /><LinkButton to="/app/reviewers/new">Create reviewer</LinkButton></div>
-    <div className="border-t border-line"><EmptyState title="A fresh page for your learning" description="There are no reviewers in this preview. Creating and saving materials will be available in a later update. You can take a look at the editor layout now." action={<LinkButton variant="secondary" to="/app/reviewers/new">Preview the editor</LinkButton>} /></div>
-  </>
+  const {data,error,refresh}=useResource(library)
+  const [params,setParams]=useSearchParams()
+  const folder=params.get('folder') ?? 'all'
+  const [search,setSearch]=useState(''),[filter,setFilter]=useState('active'),[sort,setSort]=useState('updated_at'),[view,setView]=useState('grid')
+  const [dialog,setDialog]=useState<{action:Action;item?:Summary;key:string}|null>(null)
+  const [value,setValue]=useState(''),[busy,setBusy]=useState(false),[failure,setFailure]=useState('')
+  const notify=useToast(),navigate=useNavigate()
+  const group=data?.groups.find(f=>f.id===folder)
+  function open(action:Action,item?:Summary){
+    setDialog({action,item,key:crypto.randomUUID()});setFailure('')
+    setValue(action==='Rename folder'?group?.name ?? '':action==='Rename reviewer'?item!.title:action==='Move reviewer'?item!.folder_id ?? '':'')
+  }
+  async function commit(){
+    if(!dialog || busy)return
+    setBusy(true);setFailure('')
+    const {action,item,key}=dialog
+    try{
+      if(action==='Duplicate reviewer'){
+        const saved=await persist(copyMaterial(await documentById(item!.id)),key)
+        navigate('/app/reviewers/'+saved.id)
+      }else{
+        const client=db()
+        const query=action==='New folder'?client.from('folders').insert({name:value.trim()}):
+          action==='Delete folder'?client.from('folders').delete().eq('id',folder).eq('updated_at',group!.updated_at):
+          action==='Rename folder'?client.from('folders').update({name:value.trim()}).eq('id',folder).eq('updated_at',group!.updated_at):
+          action==='Delete reviewer'?client.from('reviewers').delete().eq('id',item!.id).eq('updated_at',item!.updated_at):
+          client.from('reviewers').update(action==='Move reviewer'?{folder_id:value || null}:{title:value.trim()}).eq('id',item!.id).eq('updated_at',item!.updated_at)
+        const result=await query.select('id').single()
+        if(result.error)throw result.error
+        if(action==='Delete folder')setParams({})
+        if(action==='New folder')setParams({folder:result.data.id})
+        refresh()
+      }
+      setDialog(null);notify(action==='Duplicate reviewer'?'Reviewer duplicated.':'Library updated.')
+    }catch(e){setFailure(message(e))}finally{setBusy(false)}
+  }
+  const items=(data?.items ?? []).filter(r=>(folder==='all'||(r.folder_id ?? 'none')===folder) &&
+    (filter==='all'||(filter==='archived'?!!r.archived_at:!r.archived_at && (filter!=='favorites'||r.is_favorite))) &&
+    [r.title,r.description,...r.tags,data?.groups.find(f=>f.id===r.folder_id)?.name].some(t=>t?.toLowerCase().includes(search.trim().toLowerCase())))
+    .sort((a,b)=>sort==='title'?a.title.localeCompare(b.title):b[sort as 'created_at'|'updated_at'].localeCompare(a[sort as 'created_at'|'updated_at']))
+  const create='/app/reviewers/new'+(group?'?folder='+group.id:'')
+  const needsName=dialog && ['New folder','Rename folder','Rename reviewer'].includes(dialog.action)
+  return <div className="library-work"><div className="material-tools"><PageHeading title="My library" description="Your reviewers, organized by subject."/><LinkButton to={create}>Create reviewer</LinkButton></div>
+    {error?<ErrorState description={error} onRetry={refresh}/>:!data?<LoadingState/>:<>
+    <div className="folder-strip"><Select label="Browse folder" value={folder} onChange={e=>setParams(e.target.value==='all'?{}:{folder:e.target.value})}>
+      <option value="all">All folders</option><option value="none">Unfiled</option>{data.groups.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</Select>
+      <Button variant="secondary" onClick={()=>open('New folder')}>New folder</Button>{group && <Dropdown label="Folder actions" items={(['Rename folder','Delete folder'] as const).map(action=>({label:action,onSelect:()=>open(action)}))}/>}</div>
+    <div className="library-filter"><Input type="search" label="Search library" placeholder="Title, description or tag" value={search} onChange={e=>setSearch(e.target.value)}/>
+      <Select label="Show" value={filter} onChange={e=>setFilter(e.target.value)}><option value="active">Active</option><option value="favorites">Favorites</option><option value="archived">Archived</option><option value="all">Everything</option></Select>
+      <Select label="Sort by" value={sort} onChange={e=>setSort(e.target.value)}><option value="updated_at">Last modified</option><option value="created_at">Newest created</option><option value="title">Title A–Z</option></Select>
+      <Select label="View" value={view} onChange={e=>setView(e.target.value)}><option value="grid">Grid</option><option value="list">List</option></Select></div>
+    {items.length?<div className={'reviewer-collection '+view}>{items.map(item=><article key={item.id} className="reviewer-entry">
+      <div className="material-tools"><h2><Link to={'/app/reviewers/'+item.id}>{item.title}</Link></h2>
+        <Dropdown label="Actions" items={[{label:'Edit reviewer',onSelect:()=>navigate('/app/reviewers/'+item.id)},...(['Rename reviewer','Move reviewer','Duplicate reviewer','Delete reviewer'] as const).map(action=>({label:action,onSelect:()=>open(action,item)}))]}/></div>
+      {item.description && <p>{item.description}</p>}<small>{item.reviewer_sections[0]?.count ?? 0} sections · {item.questions[0]?.count ?? 0} questions</small>
+      <small>{data.groups.find(f=>f.id===item.folder_id)?.name ?? 'Unfiled'} · Edited {new Date(item.updated_at).toLocaleDateString()}</small>
+      {!!item.tags.length && <small>{item.tags.join(' · ')}</small>}</article>)}</div>:
+      <EmptyState mascot={group?'tabby-reading':'tabby-loaf'} title={search || filter!=='active'?'No matching reviewers':group?'This folder is empty':'A fresh page for your learning'} description={search || filter!=='active'?'Try another search or change the filters.':'Create a reviewer to collect questions, answers and notes.'} action={<LinkButton variant="secondary" to={create}>Create reviewer</LinkButton>}/>}</>}
+    <Dialog open={!!dialog} title={dialog?.action ?? 'Library action'} onClose={()=>{if(!busy)setDialog(null)}}><form className="editor-fields" onSubmit={e=>{e.preventDefault();void commit()}}>
+      {needsName && <Input label="Name" disabled={busy} autoFocus required maxLength={dialog.action.includes('folder')?120:200} value={value} onChange={e=>setValue(e.target.value)}/>}
+      {dialog?.action==='Move reviewer' && <Select disabled={busy} label="Destination folder" value={value} onChange={e=>setValue(e.target.value)}><option value="">Unfiled</option>{data?.groups.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</Select>}
+      {dialog?.action==='Delete folder' && <p>Delete “{group?.name}”? Its reviewers will stay in your library under Unfiled.</p>}
+      {dialog?.action==='Delete reviewer' && <p>Permanently delete “{dialog.item?.title}”, its sections, questions and associated study history?</p>}
+      {dialog?.action==='Duplicate reviewer' && <p>Copy “{dialog.item?.title}” with all sections and questions into the same folder.</p>}
+      {failure && <p role="alert">{failure}</p>}<Button type="submit" loading={busy} disabled={!!needsName && !value.trim()} variant={dialog?.action.startsWith('Delete')?'danger':'primary'}>{dialog?.action}</Button></form></Dialog>
+  </div>
 }

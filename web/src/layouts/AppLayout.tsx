@@ -2,12 +2,16 @@ import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { BrandLogo } from '../components/BrandLogo'
 import { Navigation } from '../components/Navigation'
+import { Icon } from '../components/Icon'
+import { SidebarBrand } from '../components/SidebarBrand'
 import { ThemeMenu } from '../components/ThemeMenu'
 import { Button, LinkButton } from '../components/ui/Button'
 import { Dialog } from '../components/ui/Dialog'
 import { SignOutButton } from '../auth/AuthUI'
 import { useAuth } from '../auth/auth-context'
 import { WorkspaceAnnouncements } from '../components/WorkspaceAnnouncements'
+import { AmbientStars } from '../components/AmbientStars'
+import { Mascot } from '../components/Mascot'
 
 function AccountNavigation() {
   const { account } = useAuth()
@@ -37,22 +41,27 @@ function MobileNavigation() {
 
 export default function AppLayout() {
   const location = useLocation()
-  return <>
+  const [compact, setCompact] = useState(false)
+  return <div className="workspace-shell" data-compact={compact}>
     <a className="skip-link" href="#main-content">Skip to content</a>
     <aside className="sidebar">
-      <div className="sidebar-brand"><BrandLogo /></div>
-      <LinkButton className="mt-6 mb-5" to="/app/reviewers/new">Create reviewer</LinkButton>
+      <SidebarBrand compact={compact} onToggle={() => setCompact(!compact)} />
+      <LinkButton className="mt-6 mb-5" to="/app/reviewers/new"><Icon name="plus" />Create reviewer</LinkButton>
       <Navigation />
-      <div className="mt-auto border-t border-line pt-4"><ThemeMenu placement="top" /><AccountNavigation /></div>
+      <div className="sidebar-foot mt-auto" data-mascot-host>
+        <Mascot variant="tabby-sleeping" size="small" placement="shelf" motion="breathe" reaction="hover" intensity="soft" />
+        <div className="border-t border-line pt-4"><ThemeMenu placement="top" /><AccountNavigation /></div>
+      </div>
     </aside>
     <div className="app-content">
+      <AmbientStars still />
       <header className="app-mobile-header border-b border-line bg-panel">
         <div className="container-width flex min-h-18 items-center justify-between gap-4 py-3">
           <BrandLogo size="small" />
           <MobileNavigation key={location.pathname} />
         </div>
       </header>
-      <main id="main-content" tabIndex={-1} className="container-width py-8 sm:py-10"><WorkspaceAnnouncements /><Outlet /></main>
+      <main id="main-content" tabIndex={-1} className="container-width py-8 sm:py-10"><WorkspaceAnnouncements /><div className="workspace-page route-enter" key={location.pathname}><Outlet /></div></main>
     </div>
-  </>
+  </div>
 }

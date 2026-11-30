@@ -1,4 +1,5 @@
 import { useId, type ComponentProps, type ReactNode } from 'react'
+import { Icon } from '../Icon'
 
 type FieldProps = { label: string; hint?: string; error?: string }
 function Field({ id, label, hint, error, children }: FieldProps & { id: string; children: ReactNode }) {
@@ -12,10 +13,14 @@ function Field({ id, label, hint, error, children }: FieldProps & { id: string; 
 function descriptions(id: string, hint?: string, error?: string, extra?: string) {
   return [hint && `${id}-hint`, error && `${id}-error`, extra].filter(Boolean).join(' ') || undefined
 }
-export function Input({ label, hint, error, id: provided, className = '', ...props }: ComponentProps<'input'> & FieldProps) {
+export function Input({ label, hint, error, id: provided, className = '', trailing, ...props }: ComponentProps<'input'> & FieldProps & { trailing?: ReactNode }) {
   const generated = useId()
   const id = provided ?? generated
-  return <Field {...{ id, label, hint, error }}><input {...props} id={id} aria-invalid={error ? true : props['aria-invalid']} aria-describedby={descriptions(id, hint, error, props['aria-describedby'])} className={`control ${className}`} /></Field>
+  const input = <input {...props} id={id} aria-invalid={error ? true : props['aria-invalid']} aria-describedby={descriptions(id, hint, error, props['aria-describedby'])} className={`control ${className}`} />
+  const icon = props.type === 'search' ? 'search' : props.type === 'email' ? 'email' : null
+  return <Field {...{ id, label, hint, error }}>{trailing || icon ? <div className="field-adorned" data-trailing={Boolean(trailing)}>
+    {icon && <Icon name={icon} size={17} />}{input}{trailing}
+  </div> : input}</Field>
 }
 export function Textarea({ label, hint, error, id: provided, className = '', ...props }: ComponentProps<'textarea'> & FieldProps) {
   const generated = useId()

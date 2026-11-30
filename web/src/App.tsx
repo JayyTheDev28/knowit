@@ -1,10 +1,12 @@
 import { Route, Routes } from 'react-router'
 import { RouteEffects } from './components/RouteEffects'
+import { ClickFeedback } from './components/ClickFeedback'
 import AppLayout from './layouts/AppLayout'
 import PublicLayout from './layouts/PublicLayout'
 import StudyLayout from './layouts/StudyLayout'
 import AuthPage from './pages/AuthPage'
 import CreateReviewerPage from './pages/CreateReviewerPage'
+import BookmarksPage from './pages/BookmarksPage'
 import DashboardPage from './pages/DashboardPage'
 import FeatureShellPage from './pages/FeatureShellPage'
 import LandingPage from './pages/LandingPage'
@@ -63,9 +65,10 @@ export default function App() {
           <Route index element={<DashboardPage />} />
           <Route path="library" element={<LibraryPage />} />
           <Route path="reviewers/new" element={<CreateReviewerPage />} />
+          <Route path="reviewers/:id" element={<CreateReviewerPage />} />
           <Route path="study" element={<StudyPage />} />
           <Route path="planner" element={<FeatureShellPage feature="planner" />} />
-          <Route path="bookmarks" element={<FeatureShellPage feature="bookmarks" />} />
+          <Route path="bookmarks" element={<BookmarksPage />} />
           <Route path="progress" element={<FeatureShellPage feature="progress" />} />
           <Route path="achievements" element={<FeatureShellPage feature="achievements" />} />
           <Route path="settings" element={<SettingsPage />} />
@@ -77,6 +80,7 @@ export default function App() {
         </Route>
       </Routes>
       <RouteEffects />
+      <ClickFeedback />
     </>
   )
 }

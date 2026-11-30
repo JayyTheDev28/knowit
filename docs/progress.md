@@ -1,10 +1,68 @@
 # Knowit development progress
 
-Updated: 2026-11-28 (Asia/Shanghai).
+Updated: 2026-11-30 (Asia/Shanghai).
 
 ## Current scope
 
-**Phase 4.1 is implemented locally and awaits production rollout.** The owner confirmed Phase 4 production administrator assignment and MFA enrollment. Cloudflare continues to serve the Phase 4 build. The linked Supabase dry run listed only `20261128000500_admin_workspace.sql`, with no seeds or roles.
+### Phase 5 personal library and reviewer editor
+
+The local workspace now supports folder and reviewer management, searchable grid/list views, favorites, archiving, question bookmarks, recent edits and personal library totals. The editor has separate details, section/question editing, and preview modes. It supports all ten database question formats, standalone study notes, explanations and hints. Section removal retains its questions under Unsectioned. Folder deletion retains its reviewers.
+
+Saving uses a 700 ms debounce, serialized writes, stable child identities, revision checks, retry keys and confirmed database acknowledgments. Invalid or disconnected edits stay in the open editor, with navigation and unload protection. An interrupted save can be retried. An unresolved concurrent edit requires reopening the saved version. There is no persistent offline draft cache.
+
+The additive migration is `supabase/migrations/20261130000100_reviewer_editor.sql`. It was replayed locally. Hosted rollout and write verification await approval. The existing five SQL suites and the new reviewer transaction suite passed against disposable PostgreSQL. ESLint, TypeScript, the production build and 17 unit tests passed. The build still reports the existing bundle-size warning.
+
+The full local Chromium regression suite passed using the isolated Auth/PostgREST fixture. It exercised creation, folder moves and deletion, search and sorting, duplicate reviewers, reordered and moved questions, bookmarks, standalone notes, failed-save retry, refresh and signing out and back in. Reviewed 18 renders of the editor, preview and populated library across both themes at 375, 768 and 1280 px. Hosted provider, physical-device and assistive-technology checks remain separate.
+
+**Changed areas.** Routes, bootstrap and database types in `web/src`; library, editor, dashboard, bookmarks, study and landing pages in `web/src/pages`; document model, queries, question fields, editor and previews in `web/src/library`; responsive styles in `web/src/styles/library.css`; browser workflows, fixtures and material tests in `web/tests`; one migration and one SQL suite under `supabase`; README, plan, database and progress documentation. Phase 6 remains deferred.
+
+### Phase 4.2 journal redesign
+
+The public journal cover and sample recall card, account forms, student workspace and administrator console share a new light and dark visual system. The original two-cat artwork appears intact. No new dependencies, database migrations or deployment changes were needed.
+
+The landing landscape follows a desktop mouse at different depths. Account covers use a moving orbital grid. The student dashboard has a contour print and administration has a slower drafting grid. Pointer movement updates only the nearby artwork, at most once per rendered frame. Touch layouts simplify the scenes, both motion preferences disable decorative motion, hidden tabs pause it, and each animated heading offers the shared pause control. Focused study stays still.
+
+Shared components include `StudySky`, `DashboardScene`, `MotionToggle`, `SectionNavigation`, `AnimatedCount`, and a local pointer-depth hook. Text, forms and hit areas remain stable during interactions. The session-ended message now belongs to the login redirect following an unexpected sign-out of an active session.
+
+The visual brief came through as text. Earlier workspace screenshots supplied the comparison baseline. Hosted provider consent, manual screen-reader use, Safari, Firefox and physical-device motion checks remain separate from local Chromium verification. Phase 5 requires visual approval.
+
+**Local verification passed.** ESLint, TypeScript, the production build, four authentication unit tests and five PostgreSQL isolation suites passed. Chromium exercised signup, login, recovery, Google PKCE, profile editing, MFA and admin workflows with a simulated backend. It verified the session-ended notice on unexpected termination and its absence after navigating to registration or starting another login.
+
+Reviewed 198 screenshots covering 33 screens and states in both themes at 375, 768 and 1280 px. Additional checks covered 320 and 1600 px, keyboard navigation and focus, control labels, semantic contrast, theme initialization, mouse tracking, touch fallback, reduced motion, hidden tabs, and a simulated low-memory device. The review led to adjustments to mobile cover contrast, navigation wrapping, registration spacing and table scrolling. Screenshots are local in `web/node_modules/.tmp/phase42-review/`. To reproduce the matrix from `web/` in PowerShell, run `npm.cmd run build`, set `$env:KNOWIT_VISUAL_REVIEW='1'`, then run `npm.cmd run test:browser`.
+
+The landing scene had zero additional layouts during the 500 ms idle sample. The 95th-percentile frame interval was 16.8 ms over 90 frame intervals at each of 375 and 1280 px in local headless Chromium. The production JS chunk measured 579.26 kB (167.31 kB gzip) and retained Vite’s 500 kB warning. These measurements apply to this machine.
+
+**Status:** Phase 4.2 is ready for visual approval. The changes are local. No commit, push, deployment or hosted data change was performed.
+
+The ambient-star update adds two faint layers to the landing and account covers and dashboard headings. Student and admin shells use a still pattern that fades down the page. Both reduced-motion settings, narrow and touch viewports, and the low-memory fallback keep the stars still. Hidden tabs pause the animation.
+
+ESLint, TypeScript, the production build, and Chromium passed for the star update. Reviewed 30 screenshots of the landing page, login, registration and both dashboards in light and dark themes at 375, 768 and 1280 px. The sampled idle landing motion added zero layouts and again measured a 16.8 ms 95th-percentile frame interval at 375 and 1280 px in local Chromium.
+
+#### Official mascot variations
+
+The six supplied tabby and tuxedo poses now appear on the landing recall card, account covers, both dashboard headings and sidebars, library and preview empty states, settings, loading indicators and confirmation toasts. The landing cover also has a brief corner peek on wide pointer devices. The original two-cat logo and all 12 supplied SVG and PNG originals match their pre-change hashes.
+
+`Mascot` reserves dimensions and selects responsive 160 px or 320 px transparent WebP files. The 12 optimized copies total 176 kB, with individual files about 8–25 kB. Motion uses whole-image CSS transforms and the existing pointer coordinates. Hidden tabs pause motion, reduced-motion preferences turn effects off, and focused study stays clear. Dense admin screens keep the mascots on the sidebar shelf.
+
+ESLint, TypeScript, the production build, four authentication unit tests, five local PostgreSQL suites, and the Chromium regression suite passed. Chromium served all 12 WebP files and checked mascot placement, pointer response, hidden-tab timing, reduced motion, and focused-study exclusion. Reviewed 42 screenshots covering seven screens in both themes at 375, 768 and 1280 px. Local Chromium again sampled a 16.8 ms 95th-percentile landing frame interval and no added layouts during idle motion.
+
+Phase 4.2 remains local and awaits visual approval before Phase 5.
+
+#### Compact layouts with all 12 mascots
+
+The six newer poses are distributed across the journal, account pages, dashboards, empty states, and confirmations. The dashboard and sidebar artwork sits outside layout flow. The study dashboard rotates among three poses on navigation and keeps the same pose during data refreshes. Short sidebars omit their shelf companion to leave space for navigation and account controls. Focused study stays free of ambient mascot motion.
+
+All 24 supplied SVG and PNG originals match their recorded hashes. The responsive WebP set keeps their proportions and transparency. The component uses a central inventory of original dimensions and selects one WebP per instance. The original logo and starfield are still used.
+
+At 1280 px wide, the study banner measured 168 px and the admin overview banner measured 203 px. Removing the artwork in Chromium left both heights unchanged. Both expanded and compact sidebars fit without internal scrolling at the tested desktop size. Reviewed the landing page, account screens, dashboards, library, and settings in both themes at 375, 768 and 1280 px. ESLint, the TypeScript production build, four auth unit tests, and the local Chromium suite passed. No deployment was performed.
+
+The placement refinement gives the original pair the landing cover, the thinking tuxedo the recall-card edge, and the occasional stretching visitor the desktop footer. Library and Bookmarks use the leading edge of their empty states. Account covers and dashboard headings reserve separate space for motion controls. Public notices use text, and stacked workspace notices share one celebrating mascot.
+
+Reviewed local Chromium renders of these placements in light and dark themes at 375, 768 and 1280 px, including loading and notification states. ESLint, TypeScript, the production build and four authentication unit tests passed. Browser coverage included the production assets, reduced motion, account and admin fixtures, and mascot spacing. A final end-to-end pass is unconfirmed. Repeat Chrome runs timed out during navigation, and Edge did not expose its debugging endpoint.
+
+### Prior rollout status
+
+At the last Phase 4.1 check, the owner had confirmed Phase 4 production administrator assignment and MFA enrollment. Cloudflare served the Phase 4 build and the linked Supabase dry run listed only `20261128000500_admin_workspace.sql`, with no seeds or roles.
 
 ### Phase 4.1 administration
 

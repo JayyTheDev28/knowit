@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import { PageHeading } from '../components/PageHeading'
+import { AnimatedCount } from '../components/AnimatedCount'
+import { DashboardScene } from '../components/DashboardScene'
 import { Button } from '../components/ui/Button'
 import { ErrorState, LoadingState } from '../components/ui/States'
 import { actions, describeActivity, formatCount, formatDate } from './admin-data'
@@ -8,10 +10,11 @@ import type { Activity } from './admin-types'
 export function AdminHeading({ title, description, actions, accent = false }: {
   title: string; description: string; actions?: ReactNode; accent?: boolean
 }) {
-  return <div className={`admin-heading ${accent ? 'admin-heading-accent' : ''}`}>
+  const heading = <div className="admin-heading">
     <PageHeading title={title} description={description} />
     {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
   </div>
+  return accent ? <DashboardScene variant="ledger">{heading}</DashboardScene> : heading
 }
 
 export function DataState({ loading, failed, onRetry, children, label }: {
@@ -39,7 +42,7 @@ export function Pagination({ offset, total, size, change }: { offset: number; to
 export function MetricList({ items }: { items: { label: string; value: number | string; hint?: string }[] }) {
   return <dl className="admin-metrics">
     {items.map(({ label, value, hint }) => <div key={label}>
-      <dt>{label}</dt><dd>{typeof value === 'number' ? formatCount(value) : value}</dd>
+      <dt>{label}</dt><dd>{typeof value === 'number' ? <AnimatedCount value={value} /> : value}</dd>
       {hint && <dd className="admin-metric-hint">{hint}</dd>}
     </div>)}
   </dl>

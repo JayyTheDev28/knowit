@@ -1,0 +1,63 @@
+/* Two small, repeating prints keep the number of layers independent of viewport size. */
+.ambient-stars {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  color: var(--sky-star);
+  --star-play-state: running;
+}
+.ambient-stars::before,
+.ambient-stars::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  background-repeat: repeat;
+}
+.ambient-stars::before {
+  opacity: .4;
+  background-size: 231px 163px;
+  background-image:
+    radial-gradient(circle at 17px 23px, currentColor .65px, transparent 1.3px),
+    radial-gradient(circle at 148px 46px, currentColor .8px, transparent 1.4px),
+    radial-gradient(circle at 96px 112px, currentColor .6px, transparent 1.2px),
+    radial-gradient(circle at 214px 135px, currentColor .55px, transparent 1.1px);
+}
+.ambient-stars::after {
+  opacity: .56;
+  background-size: 289px 197px;
+  background-image:
+    radial-gradient(circle at 77px 53px, currentColor 1px, transparent 1.75px),
+    radial-gradient(circle at 241px 118px, currentColor .85px, transparent 1.45px);
+}
+.sky-auth .ambient-stars { color: #ede5ff; }
+.dashboard-scene > .ambient-stars {
+  z-index: -1;
+  mask-image: linear-gradient(105deg, transparent 16%, #0009 60%, black);
+}
+.scene-ledger > .ambient-stars { opacity: .65; }
+.app-content, .admin-body { position: relative; isolation: isolate; }
+.ambient-stars[data-still] {
+  z-index: -1;
+  max-height: 30rem;
+  opacity: .42;
+  mask-image: linear-gradient(to bottom, black, transparent);
+}
+.ambient-stars[data-still]::after { content: none; }
+
+/* Small screens keep a static print. The existing scene controls supply pointer depth and pause. */
+@media (min-width: 48rem) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced'], [data-simple-scenery]) .ambient-stars:not([data-still])::before {
+    animation: star-drift 44s ease-in-out -11s infinite alternate;
+    animation-play-state: var(--star-play-state);
+  }
+  :root:not([data-motion='reduced'], [data-simple-scenery]) .ambient-stars:not([data-still])::after {
+    animation: star-drift 31s ease-in-out -7s infinite alternate-reverse, star-twinkle 8s ease-in-out -3s infinite alternate;
+    animation-play-state: var(--star-play-state);
+    translate: calc(var(--pointer-x, 0) * 2px) calc(var(--pointer-y, 0) * 2px);
+    transition: translate .35s var(--ease-soft);
+  }
+  :root[data-tab-hidden] .ambient-stars { --star-play-state: paused; }
+}
+@keyframes star-drift { from { transform: translate(-4px, 3px); } to { transform: translate(5px, -4px); } }
+@keyframes star-twinkle { from { opacity: .33; } to { opacity: .58; } }

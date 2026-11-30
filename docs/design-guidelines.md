@@ -2,6 +2,21 @@
 
 Source: [Knowit_Design_Guidelines.pdf](Knowit_Design_Guidelines.pdf), working reference v1, all four pages. Additional mandatory requirements below come from page 3 of [Knowit_Development_Plan.pdf](Knowit_Development_Plan.pdf). This is a living reference: extend it when additional design tips are supplied. Numbering identifies documentation rules, not interface sections.
 
+## Current journal design (Phase 4.2)
+
+- The public cover uses twilight hills, an etched foreground and an orbital disc. Move whole layers slowly behind the copy. Reserve headline-scale type for the cover. On phones keep the disc below the headline and leave room for the pause control.
+- Account pages share an atlas cover with orbital lines, a compact heading attached to its form, and one aligned control column. Use a full-width Google button with the approved mark. Put the visibility control inside the password input and keep validation text below it.
+- The workspace uses open pages, an indexed sidebar, paper symbols and links to the next available action. Keep the focused study page still. Administration uses denser metric bands, bounded scrolling tables and chart data alternatives. Keep database values readable throughout counter animations.
+- Light paper is `#F7F6FC` with aubergine ink and lavender controls. Dark paper is `#171622` with pale ink, muted plum terrain and lighter lavender controls. Mint distinguishes the Earth science example. Limit gradients and layered shadows to surfaces with a clear purpose.
+- Use shared line icons alongside text. Decorative marks and scenes stay outside the accessibility tree. Forms, menus and dialogs retain native keyboard behavior. Tabs support arrow, Home and End keys. Reserve at least 44px for icon controls.
+- Compose scenery from transformable HTML layers with SVG artwork inside. Pause it on hidden tabs and allow an explicit pause at the scene. Respect both motion preferences, including on counters, pressing controls and revealing answers. Keep full content and final values available when motion is reduced.
+- Use tiny, low-contrast lavender stars behind the public and account covers and within dashboard headings. Let two layers drift at different speeds and keep the twinkle faint. Use the still pattern on touch and low-memory devices and under either reduced-motion setting. Keep the focused study background clear.
+- Use local pointer coordinates for parallax on wide fine-pointer devices. Keep control hit areas stable as the artwork moves. Give primary buttons a lift, links an underline change, forms a focus halo and administrative rows a surface highlight. The dashboard contour print and ledger grid can drift within their heading, with independent access to the shared motion preference. Avoid ambient effects in focused study.
+- The original pair remains Knowit’s logo. The 12 supplied tabby and tuxedo variations in `web/public/mascots/` are approved for the interface. Preserve the SVG and PNG sources and use responsive WebP copies in `Mascot`. Keep shapes, proportions, and expressions intact and limit motion to the whole image.
+- Give cats a place on an existing edge or surface. Keep desktop welcome banners about 160–220 px tall with one 80–160 px companion, placed outside content flow. Use 40–80 px cats on sidebar shelves with enough clearance for navigation and account controls. Reserve larger art for landing and account covers. Keep cards, tables, and forms usable first. Decorative cats have no hit area and stay outside the accessibility tree. Pause motion on hidden tabs and keep focused study clear.
+- Give the two-cat logo its own space. Assign each decorative cat to a distinct surface and leave clearance for its full tilt, hop and pointer travel. Check the whole silhouette against panel edges and nearby controls. When space narrows, change the perch alignment or omit an occasional visitor. A stack of notifications shares one mascot.
+- The earlier phase examples below document how the foundation developed. These standards govern current screen composition, typography, permitted atmosphere, and transitions. The restrictions on fabricated content continue to apply.
+
 ## Visual patterns to avoid
 
 The earlier design reference contains 20 restrictions:
@@ -128,7 +143,7 @@ The 1200 x 630 Open Graph PNG is included. Before eventual public deployment, se
 
 ## Phase 2.1 brand and visual direction
 
-The supplied two-cat illustration is Knowit’s official and only mascot and logo. Preserve the original SVG and PNG at `web/public/brand/`, including colors, proportions, and transparency. Use the existing art with `BrandLogo`, the favicon, and the sharing composition. Reserve its dimensions and use it selectively in the header, sidebar, and landing example. Do not redraw the cats, introduce variations, add other mascots or paw prints, or animate individual features. The landing motion transforms the whole asset.
+Phase 2.1 introduced the two-cat illustration as Knowit’s official logo. Preserve the original SVG and PNG at `web/public/brand/`, including colors, proportions, and transparency. Use the existing art with `BrandLogo`, the favicon, and the sharing composition. Reserve its dimensions and use it selectively in the header, sidebar, and landing example. The current Phase 4.2 guidelines above cover the supplied individual variations. The landing motion transforms the whole asset.
 
 Minimalism gives the content room to read and the actions room to stand out. Use neutral surfaces, compact headings, thin borders, and depth where it supports hierarchy. Raised primary buttons distinguish the next action. The landing example and account form preview warrant raised surfaces. Long explanatory sections, navigation, and empty states can use open layouts and separators. A small amount of warm color can clarify notices. Avoid repeating the same treatment for every block.
 

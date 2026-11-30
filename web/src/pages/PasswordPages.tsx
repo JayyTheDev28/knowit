@@ -50,7 +50,7 @@ export function EmailLinkPage({ confirmation = false }: { confirmation?: boolean
     })
   }
 
-  return <AuthFrame title={confirmation ? 'Confirm your email' : 'Forgot your password?'} text={confirmation
+  return <AuthFrame title={confirmation ? 'Confirm your email' : 'Forgot your password?'} mascot={confirmation ? 'tabby-sitting' : 'tuxedo-thinking'} text={confirmation
     ? 'Check your inbox for a confirmation link. You can request another link below.'
     : 'Enter your email address to request a password reset link.'}>
     {sent && <p role="status" className="mb-4 text-sm">If this address is eligible, an email is on its way. Check your spam folder if it does not arrive.</p>}
@@ -89,7 +89,7 @@ export function ResetPasswordPage() {
     })
   }
 
-  return <AuthFrame title="Reset your password" text="Choose a new password for your Knowit account.">
+  return <AuthFrame title="Reset your password" mascot="tuxedo-laptop" text="Choose a new password for your Knowit account.">
     {auth.initializing ? <LoadingState label="Checking your recovery session…" />
       : auth.recovery && client ? <>
         <form className="grid gap-4" noValidate onSubmit={submit}>

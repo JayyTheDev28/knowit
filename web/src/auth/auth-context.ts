@@ -13,6 +13,7 @@ export type AuthState = {
   authorizationLoading: boolean
   signingOut: boolean
   expired: boolean
+  dismissExpiry: () => void
   recovery: boolean
   reload: () => void
   setRecovery: (session: Session | null) => void

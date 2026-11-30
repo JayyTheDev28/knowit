@@ -2,7 +2,7 @@
 
 Knowit is a personal reviewer and study companion. The product is planned for a responsive website first and an Android app later, with one shared Supabase backend.
 
-Knowit includes the official logo, a public landing page, light, dark, and device themes, responsive layouts, a focused study layout, accessible controls, and optional motion. Phase 4 introduces Supabase authentication, protected routes, profile settings, and administrator MFA. Reviewer persistence, study tools, AI, and mobile remain planned.
+Knowit includes the official logo, a public landing page, light, dark, and device themes, responsive layouts, a focused study layout, accessible controls, and optional motion. Phase 4 introduces Supabase authentication, protected routes, profile settings, and administrator MFA. Phase 5 adds a personal library, folders, an autosaving reviewer editor and question bookmarks. Study sessions, AI and mobile remain planned.
 
 ## Local development
 
@@ -16,7 +16,7 @@ npm.cmd run dev
 
 Open the address printed by Vite, normally <http://localhost:5173>. On macOS/Linux, or where PowerShell permits `npm.ps1`, use `npm` instead of `npm.cmd`. Using `npm.cmd` on Windows avoids changing the system execution policy.
 
-No environment file or backend account is required to use the landing page, study example, and theme selection. Email and Google sign-in and the protected workspace require a configured Supabase project and the Phase 4 migration. The reviewer editor remains a preview.
+No environment file or backend account is required to use the landing page, study example, and theme selection. Email and Google sign-in and the protected workspace require a configured Supabase project and the Phase 4 migration. The editor requires the Phase 5 reviewer transaction migration. See docs/database.md for rollout instructions.
 
 ## Optional backend configuration
 
@@ -57,13 +57,14 @@ After confirming the actual production origin, set `KNOWIT_SITE_ORIGIN` in Cloud
 | --- | --- |
 | `/` | Landing page and illustrative recall example |
 | `/login`, `/register` | Disabled account form shells |
-| `/app` | Dashboard shell |
-| `/app/library` | Library shell |
-| `/app/reviewers/new` | Disabled editor shell |
+| `/app` | Dashboard with recent reviewers and library totals |
+| `/app/library` | Personal reviewers and folders |
+| `/app/reviewers/new` | Create a reviewer |
+| `/app/reviewers/:id` | Edit details, sections and questions or preview study material |
 | `/app/study` | Study shell |
 | `/app/study/session` | Focused study layout preview |
 | `/app/planner` | Study planner shell |
-| `/app/bookmarks` | Bookmarks shell |
+| `/app/bookmarks` | Bookmarked questions |
 | `/app/progress` | Progress shell |
 | `/app/achievements` | Achievements shell |
 | `/app/settings` | Working local theme preference; account preferences deferred |

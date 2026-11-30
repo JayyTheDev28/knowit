@@ -16,21 +16,6 @@
 
 .admin-sidebar .sidebar-brand { margin-block-end: .75rem; }
 
-.admin-navigation { display: grid; gap: .25rem; }
-
-.admin-navigation a {
-  display: flex;
-  align-items: center;
-  min-block-size: 44px;
-  padding: .5rem .75rem;
-  border-radius: var(--radius-md);
-  color: var(--muted);
-  font-size: .875rem;
-  transition: background-color var(--motion-hover), color var(--motion-hover);
-}
-
-.admin-navigation a:hover { color: var(--ink); background: var(--subtle); }
-.admin-navigation a[aria-current] { color: var(--primary); background: var(--primary-soft); font-weight: 650; }
 .admin-body { min-inline-size: 0; }
 
 .admin-header {

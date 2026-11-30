@@ -1,5 +1,5 @@
 ﻿import { useAuthAction } from '../auth/use-auth-action'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Fields'
@@ -13,6 +13,9 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const navigate = useNavigate()
   const { state } = useLocation()
   const auth = useAuth()
+  const { dismissExpiry } = auth
+  const [showExpiry] = useState(() => !registering && state?.sessionEnded === true && auth.expired)
+  useEffect(() => { dismissExpiry() }, [dismissExpiry])
   const client = getSupabaseClient()
   const { pending, error, setError, run } = useAuthAction()
   const [issues, setIssues] = useState<Record<string, string>>({})
@@ -54,8 +57,10 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     })
   }
 
-  return <AuthFrame title={registering ? 'Create your account' : 'Log in to Knowit'} text={registering ? 'Set up a private space for your reviewers and study progress.' : 'Pick up where you left off in your personal study space.'}>
-    {auth.expired && <p role="status" className="mb-4 text-muted">Your session ended. Log in to continue.</p>}
+  return <AuthFrame title={registering ? 'Create your account' : 'Log in to Knowit'} mascot={registering ? 'tabby-waving' : 'tuxedo-waving'}
+    motion={registering ? 'hop' : 'sway'}
+    text={registering ? 'Set up a private space for your reviewers and study progress.' : 'Pick up where you left off in your personal study space.'}>
+    {!registering && state?.sessionEnded === true && showExpiry && <p role="status" className="mb-4 text-muted">Your session ended. Log in to continue.</p>}
     {!client && <p role="alert" className="mb-4 text-muted">{auth.error}</p>}
     <Button variant="secondary" className="google-sign-in" disabled={!client || Boolean(pending)} loading={pending === 'google'} loadingLabel="Opening Google…" onClick={() => {
       if (!client) return
@@ -67,7 +72,8 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         window.location.assign(data.url)
       }, true)
     }}><span className="google-mark" aria-hidden="true"><img src="/brand/google-sign-in-icon.png" alt="" width="40" height="40" /></span>Continue with Google</Button>
-    <form noValidate className="mt-5 border-t border-line pt-5" onSubmit={submit}>
+    <div className="auth-divider">or use email</div>
+    <form noValidate onSubmit={submit}>
       <fieldset className="grid gap-4" disabled={!client || Boolean(pending)}>
         <legend className="sr-only">Use email and password</legend>
         {registering && <Input required label="Display name" name="name" autoComplete="nickname" maxLength={160} error={issues.name} onChange={() => clear('name')} />}

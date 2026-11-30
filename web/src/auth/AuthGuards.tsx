@@ -39,7 +39,7 @@ export function RequireAccount({ admin = false, mfa = false }: { admin?: boolean
   const { pathname, state } = useLocation()
   if (auth.recovery) return <Navigate to="/reset-password" replace />
   if (auth.initializing || auth.authorizationLoading || auth.signingOut) return <div className="container-width py-8"><LoadingState label={auth.session ? 'Loading your account…' : 'Checking your session…'} /></div>
-  if (!auth.session) return <Navigate to="/login" state={{ returnTo: safeReturn(pathname) }} replace />
+  if (!auth.session) return <Navigate to="/login" state={{ returnTo: safeReturn(pathname), sessionEnded: auth.expired }} replace />
   if (!auth.account) return <div className="container-width py-8">
     <ErrorState description={auth.error ?? 'Knowit could not verify your account.'} onRetry={auth.reload} />
     <SignOutButton />

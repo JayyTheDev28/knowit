@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { createServer, preview } from 'vite'
+import { verifyLibrary } from './library-workflow.mjs'
 import { authFixture } from './fixtures/auth-mock.mjs'
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
@@ -28,7 +29,7 @@ let nextId = 0
 function command(method, params = {}) {
   return new Promise((resolve, reject) => {
     const id = ++nextId
-    const timeout = setTimeout(() => { pending.delete(id); reject(new Error(`Timeout: ${method}`)) }, 20000)
+    const timeout = setTimeout(() => { pending.delete(id); reject(new Error(`Timeout: ${method}`)) }, method === 'Page.captureScreenshot' ? 60000 : 30000)
     pending.set(id, { resolve, reject, timeout })
     socket.send(JSON.stringify({ id, method, params }))
   })
@@ -39,7 +40,16 @@ async function evaluate(expression) {
   return result.result.value
 }
 async function waitFor(expression) {
-  for (let i = 0; i < 200; i++) { if (await evaluate(`Boolean(${expression})`)) return; await delay(50) }
+  for (let i = 0; i < 200; i++) {
+    try {
+      if (await evaluate(`Boolean(${expression})`)) return
+    } catch (error) {
+      // Authentication can replace the document while a poll is in flight.
+      if (socket.readyState !== WebSocket.OPEN ||
+          !['Inspected target navigated or closed', 'Execution context was destroyed.'].includes(error.message)) throw error
+    }
+    await delay(50)
+  }
   const detail = await evaluate("({ path:location.pathname, heading:document.querySelector('h1')?.textContent, notices:[...document.querySelectorAll('[role=alert],.field-error')].map(e=>e.textContent) })")
   throw new Error(`Condition not met: ${expression}. ${JSON.stringify(detail)}`)
 }
@@ -68,11 +78,85 @@ async function hover(selector) {
 async function viewport(width, height = 900) {
   await command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 768 })
 }
-async function screenshot(name) {
-  const result = await command('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true })
+async function verifyMascotSpacing() {
+  const collisions = await evaluate(`(() => {
+    const art = [...document.querySelectorAll('.mascot img, .brand-art')]
+      .map(image => ({ name: image.closest('.mascot')?.dataset.variant || 'logo', rect: image.getBoundingClientRect() }))
+      .filter(({rect}) => rect.width && rect.height)
+    const collisions = []
+    for (const [i, a] of art.entries()) {
+      for (const b of art.slice(i + 1)) {
+        if (a.name === 'logo' && b.name === 'logo') continue
+        const x = Math.max(a.rect.left - b.rect.right, b.rect.left - a.rect.right)
+        const y = Math.max(a.rect.top - b.rect.bottom, b.rect.top - a.rect.bottom)
+        if (Math.max(x, y) < 32) collisions.push([a.name, b.name])
+      }
+    }
+    return collisions
+  })()`)
+  assert.deepEqual(collisions, [], 'Leave travel space between mascots and the logo')
+}
+async function verifyCompactDashboard() {
+  await viewport(1280)
+  const dimensions = await evaluate(`(() => {
+    const scene = document.querySelector('.dashboard-scene')
+    const cat = scene.querySelector('.dashboard-cast')
+    const sidebar = document.querySelector('.sidebar, .admin-sidebar')
+    const size = scene.getBoundingClientRect().height
+    const catWidth = cat.querySelector('img').offsetWidth
+    cat.style.display = 'none'
+    const remaining = scene.getBoundingClientRect().height
+    cat.style.display = ''
+    return { size, catWidth, remaining, sidebarOverflow: sidebar.scrollHeight - sidebar.clientHeight }
+  })()`)
+  assert.ok(dimensions.size >= 160 && dimensions.size <= 220, JSON.stringify(dimensions))
+  assert.ok(dimensions.catWidth >= 80 && dimensions.catWidth <= 160, JSON.stringify(dimensions))
+  assert.equal(dimensions.remaining, dimensions.size, 'Mascot stays out of layout flow')
+  assert.ok(dimensions.sidebarOverflow <= 1, JSON.stringify(dimensions))
+  console.log(`Desktop dashboard banner: ${Math.round(dimensions.size)}px. Mascot: ${Math.round(dimensions.catWidth)}px.`)
+  await click('.sidebar-toggle')
+  const compactSidebarFits = "(() => { const s = document.querySelector('.sidebar, .admin-sidebar'); return s.scrollWidth <= s.clientWidth + 1 && s.scrollHeight <= s.clientHeight + 1 })()"
+  await waitFor("document.querySelector('[data-compact=true]') && " + compactSidebarFits)
+  await click('.sidebar-toggle')
+}
+async function screenshot(name, viewportOnly = false) {
+  const result = await command('Page.captureScreenshot', { format: 'png', captureBeyondViewport: !viewportOnly })
   await writeFile(resolve(temp, name), Buffer.from(result.data, 'base64'))
 }
 function pass(message) { console.log(`PASS: ${message}`) }
+
+// Opt in to a three-width, two-theme visual review with the same isolated backend fixture.
+async function reviewScreen(name) {
+  const filter = process.env.KNOWIT_VISUAL_REVIEW
+  if (!filter || (filter !== '1' && !filter.split(',').includes(name) && !name.startsWith(filter))) return
+  const folder = resolve(temp, 'phase42-review')
+  await mkdir(folder, { recursive: true })
+  const previous = await evaluate('({ width:innerWidth, height:innerHeight, theme:document.documentElement.dataset.themePreference, y:scrollY })')
+  const theme = value => evaluate(`window.dispatchEvent(new StorageEvent('storage',{key:'knowit-theme',newValue:${JSON.stringify(value)}}))`)
+  for (const width of [375, 768, 1280]) {
+    await viewport(width, width === 375 ? 812 : 900)
+    for (const mode of ['light', 'dark']) {
+      await theme(mode)
+      await waitFor(`document.documentElement.dataset.theme === ${JSON.stringify(mode)}`)
+      await evaluate('window.scrollTo(0,0)')
+      await delay(260)
+      assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), name + ' overflows at ' + width)
+      await verifyMascotSpacing()
+      if (name === 'landing' && width === 1280) {
+        // Capture the footer visitor during the visible part of its occasional entrance.
+        await evaluate("document.querySelector('footer').scrollIntoView({block:'end'})")
+        await waitFor("document.querySelector('footer .mascot img').naturalWidth > 0")
+        await evaluate("document.querySelector('footer .mascot img').getAnimations().forEach(animation => { animation.currentTime = 4000 })")
+        await screenshot('phase42-review/footer-1280-' + mode + '.png', true)
+        await evaluate('window.scrollTo(0,0)')
+      }
+      await screenshot('phase42-review/' + name + '-' + width + '-' + mode + '.png', !['landing', 'feedback'].includes(name))
+    }
+  }
+  await theme(previous.theme)
+  await viewport(previous.width, previous.height)
+  await evaluate('window.scrollTo(0,' + previous.y + ')')
+}
 
 async function enter(selector, value) {
   await evaluate(`(() => { const field=document.querySelector(${JSON.stringify(selector)}); field.focus(); field.select() })()`)
@@ -101,11 +185,22 @@ async function verifyAdmin() {
   const submit = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).requestSubmit()`)
 
   await text('.admin-metrics dd', '26')
+  await click('.scene-ledger .motion-toggle')
+  await waitFor("getComputedStyle(document.querySelector('.scene-drift')).animationName === 'none'")
+  await click('.scene-ledger .motion-toggle')
+  await waitFor("getComputedStyle(document.querySelector('.scene-drift')).animationName === 'print-drift'")
+  await evaluate("Object.defineProperty(document,'hidden',{value:true,configurable:true}); document.dispatchEvent(new Event('visibilitychange'))")
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.scene-drift')).animationPlayState"), 'paused')
+  await evaluate("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))")
+  await reviewScreen('admin-overview')
+  assert.ok(await evaluate("!!document.querySelector('.scene-ledger .mascot[data-variant=tuxedo-laptop]') && !!document.querySelector('.admin-sidebar .mascot[data-variant=tuxedo-sitting]')"))
+  await verifyCompactDashboard()
+  assert.ok(await evaluate("!!document.querySelector('.admin-body > .ambient-stars[data-still]') && !!document.querySelector('.scene-ledger > .ambient-stars')"))
   for (const width of [320, 768, 1280]) {
     await viewport(width)
     assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'))
   }
-  await screenshot('phase41-admin-overview.png')
+  await screenshot('phase42-admin-overview.png')
   await viewport(375)
   await press('Menu')
   await waitFor("!!document.querySelector('dialog[open]')")
@@ -127,13 +222,16 @@ async function verifyAdmin() {
   await text('.admin-metrics dd', '26')
   await goto('/admin/analytics', 'Platform analytics')
   await text('figcaption', 'Questions created')
+  await reviewScreen('admin-analytics')
   await waitFor("document.querySelector('.admin-chart details summary')?.textContent.includes('View')")
   await goto('/admin/resources', 'Resource monitoring')
   await text('.admin-metrics dd', '12 MiB')
   await text('dd', 'Unavailable until Knowit adds AI')
+  await reviewScreen('admin-resources')
 
   await goto('/admin/users', 'User management')
   await text('[role=status]', '1–25 of 26')
+  await reviewScreen('admin-users')
   await press('Next')
   await text('[role=status]', '26–26 of 26')
   await enter('input[name=search]', 'no results here')
@@ -154,6 +252,7 @@ async function verifyAdmin() {
   await click('dialog[open] .btn-primary')
   await text('.admin-record dd', 'active')
   await text('table', 'Account restored')
+  await reviewScreen('admin-account')
   await goto('/admin/users/' + auth.accounts.admin.id, 'Account details')
   await text('.admin-record dd', 'admin')
   assert.ok(await evaluate("![...document.querySelectorAll('button')].some(b=>b.textContent==='Suspend account')"))
@@ -169,6 +268,7 @@ async function verifyAdmin() {
   assert.ok(!auth.requests.some(r => r.method === 'POST' && r.path.endsWith('/platform_announcements')))
   await press('Confirm publication')
   await text('td', 'published')
+  await reviewScreen('admin-announcements')
   await click('button[aria-label="Edit Study window"]')
   await select('dialog select[name=status]', 'archived')
   await submit('dialog form')
@@ -185,11 +285,16 @@ async function verifyAdmin() {
   await text('strong', 'Enabled')
   await goto('/admin/activity?search=suspended', 'Activity logs')
   await text('tbody', 'Account suspended')
+  await reviewScreen('admin-activity')
   assert.ok(await evaluate("!document.querySelector('tbody').textContent.includes('Settings updated')"))
   await goto('/admin/settings', 'System settings')
   await press('Disable maintenance mode')
   await click('dialog[open] .btn-primary')
   await text('strong', 'Disabled')
+  await reviewScreen('admin-settings')
+  await goto('/admin/unknown', 'Page not found')
+  await reviewScreen('admin-fallback')
+  await goto('/admin/settings', 'System settings')
   assert.equal(auth.settings.maintenance_mode, false)
   pass('Admin workspace: statistics, loading/error retry, responsive navigation and themes, directory filters/pagination, suspension/restoration, publication preview and archive, audit filters, and maintenance settings.')
 }
@@ -208,6 +313,10 @@ async function verifyAuth() {
   assert.equal(auth.requests.filter(r => r.path.endsWith('/resend')).length, 1)
   assert.ok(await evaluate('document.querySelector("button[type=submit]").disabled'))
   await goto('/login', 'Log in to Knowit')
+  await reviewScreen('login')
+  await waitFor("document.querySelector('.auth-cover .mascot[data-variant=tuxedo-waving] img')?.naturalWidth > 0")
+  assert.ok(await evaluate("document.querySelector('.auth-cover .ambient-stars[aria-hidden=true]') && !document.querySelector('.auth-form .ambient-stars')"))
+  assert.ok(!await evaluate("document.body.innerText.includes('Your session ended')"))
   await login('limit@example.invalid')
   await formError('Too many requests')
   await login('network@example.invalid')
@@ -215,6 +324,12 @@ async function verifyAuth() {
   await login('missing@example.invalid')
   await formError('incorrect')
   await goto('/register', 'Create your account')
+  await reviewScreen('register')
+  await waitFor("document.querySelector('.auth-cover .mascot[data-variant=tabby-waving] img')?.naturalWidth > 0")
+  assert.ok(!await evaluate("document.body.innerText.includes('Your session ended')"))
+  await click('button[aria-label="Show password"]')
+  assert.equal(await evaluate('document.querySelector("[name=password]").type'), 'text')
+  await click('button[aria-label="Hide password"]')
   await enter('input[name=name]', 'New Reader')
   await enter('input[name=email]', 'new@example.invalid')
   await enter('input[name=password]', 'mock-password')
@@ -226,6 +341,7 @@ async function verifyAuth() {
   await waitFor("location.pathname === '/auth/confirm'")
   const registration = auth.requests.find(r => r.path.endsWith('/signup'))
   assert.deepEqual(registration.data.data, { display_name: 'New Reader' })
+  await reviewScreen('confirmation')
   await goto('/auth/callback?token_hash=confirmation&type=email', 'Continue to Knowit')
   await press('Confirm email')
   await waitFor("location.pathname === '/app' && !!document.querySelector('.sidebar')")
@@ -234,9 +350,11 @@ async function verifyAuth() {
 
   await goto('/auth/callback?error=access_denied', 'Continue to Knowit')
   await formError('cancelled')
+  await reviewScreen('callback')
   await goto('/auth/callback?code=one&code=two', 'Continue to Knowit')
   await formError('invalid')
   await goto('/forgot-password', 'Forgot your password?')
+  await reviewScreen('recovery')
   await enter('input[name=email]', 'reader@example.invalid')
   await submit()
   await waitFor("document.querySelector('[role=status]')?.textContent.includes('eligible')")
@@ -249,6 +367,7 @@ async function verifyAuth() {
   await press('Continue to reset password')
   await waitFor("location.pathname === '/reset-password' && !!document.querySelector('[name=password]')")
   await goto('/app', 'Reset your password', appOrigin, '/reset-password')
+  await reviewScreen('reset')
   await enter('input[name=password]', 'new-password')
   await enter('input[name=confirm]', 'new-password')
   await submit()
@@ -264,6 +383,7 @@ async function verifyAuth() {
   assert.equal(authorize.query.code_challenge_method, 's256')
   assert.equal(auth.requests.filter(r => r.query.grant_type === 'pkce').length, 1)
   await goto('/admin', 'Administrator access required')
+  await reviewScreen('admin-denied')
   await goto('/app/settings', 'Settings')
   await enter('input[autocomplete=nickname]', 'Updated Reader')
   await press('Save profile')
@@ -282,6 +402,7 @@ async function verifyAuth() {
   auth.accounts.ordinary.status = 'suspended'
   await evaluate("window.dispatchEvent(new Event('focus'))")
   await waitFor("location.pathname === '/auth/suspended'")
+  await reviewScreen('suspended')
   auth.accounts.ordinary.status = 'active'
   await press('Check account status')
   await waitFor("location.pathname === '/app'")
@@ -292,6 +413,7 @@ async function verifyAuth() {
   await goto('/admin', 'Log in to Knowit', appOrigin, '/login')
   await login('owner@example.invalid')
   await waitFor("document.querySelector('h1')?.textContent === 'Set up administrator MFA'")
+  await reviewScreen('mfa-setup')
   await press('Set up an authenticator')
   await waitFor("!!document.querySelector('input[name=code]')")
   await enter('input[name=code]', '123450')
@@ -307,6 +429,7 @@ async function verifyAuth() {
   await goto('/admin/settings', 'Log in to Knowit', appOrigin, '/login')
   await login('owner@example.invalid')
   await waitFor("location.pathname === '/auth/mfa' && !!document.querySelector('input[name=code]')")
+  await reviewScreen('mfa-verify')
   await enter('input[name=code]', '123456')
   await submit()
   await waitFor("location.pathname === '/admin/settings' && document.querySelector('h1')?.textContent === 'System settings'")
@@ -320,10 +443,21 @@ async function verifyAuth() {
   auth.settings.maintenance_mode = true
   await evaluate("window.dispatchEvent(new Event('focus'))")
   await waitFor("document.querySelector('h1')?.textContent === 'Knowit is under maintenance'")
+  await reviewScreen('maintenance')
   auth.settings.maintenance_mode = false
   await press('Check availability')
   await waitFor("document.querySelector('h1')?.textContent === 'My library'")
   pass('Simulated Auth: validation, login, confirmation, resend, recovery, Google PKCE, account switching, profile update, suspension, and administrator MFA.')
+  // An SDK sign-out outside the app's voluntary logout path simulates session termination.
+  await evaluate("(async () => { const {getSupabaseClient} = await import('/src/lib/supabase.ts'); await getSupabaseClient().auth.signOut({scope:'local'}) })()")
+  await waitFor("location.pathname === '/login' && document.body.innerText.includes('Your session ended')")
+  await click('.auth-form a[href="/register"]')
+  await waitFor("location.pathname === '/register' && document.querySelector('h1')?.textContent === 'Create your account'")
+  assert.ok(!await evaluate("document.body.innerText.includes('Your session ended')"))
+  await goto('/app/library', 'Log in to Knowit', appOrigin, '/login')
+  assert.ok(!await evaluate("document.body.innerText.includes('Your session ended')"))
+  await login('reader@example.invalid')
+  await waitFor("location.pathname === '/app/library' && !!document.querySelector('.sidebar')")
 }
 
 async function verifyProductionAssets() {
@@ -346,6 +480,9 @@ async function verifyProductionAssets() {
     [script, /javascript/], [stylesheet, /text\/css/], ['/theme.js', /javascript/],
     ['/brand/knowit-logo.svg', /image\/svg\+xml/], ['/brand/knowit-logo.png', /image\/png/], ['/og-image.png', /image\/png/],
   ]
+  const mascotFiles = (await readdir('public/mascots/webp')).filter(file => file.endsWith('.webp'))
+  assert.ok(mascotFiles.length >= 36, 'Every current mascot has three responsive files')
+  for (const file of mascotFiles) types.push([`/mascots/webp/${file}`, /image\/webp/])
   for (const [path, type] of types) {
     const asset = await fetch(origin + path)
     assert.equal(asset.status, 200, path)
@@ -400,12 +537,18 @@ try {
   }
   await command('Page.enable'); await command('Runtime.enable'); await command('Network.enable')
   await viewport(1280)
-  await goto('/', 'A personal space to study what matters.')
+  await goto('/', 'Give your notes another life.')
   await evaluate("localStorage.setItem('knowit-theme', 'light')")
   await command('Page.reload')
-  await waitFor("document.documentElement.dataset.theme === 'light' && document.querySelector('h1')")
+  await waitFor("document.documentElement?.dataset.theme === 'light' && document.querySelector('h1')")
   const logo = '.brand-hero img'
   await waitFor(`document.querySelector('${logo}')?.naturalWidth > 0`)
+  const perch = '.recall-perch .mascot[data-placement=perch]'
+  await waitFor(`document.querySelector('${perch} img')?.naturalWidth > 0`)
+  assert.deepEqual(await evaluate(`(() => {
+    const mascot = document.querySelector('${perch}'), image = mascot.querySelector('img')
+    return [mascot.getAttribute('aria-hidden'), image.alt, getComputedStyle(mascot).pointerEvents, image.currentSrc.includes('/mascots/webp/')]
+  })()`), ['true', '', 'none', true])
   const alpha = await evaluate(`(() => {
     const img = document.querySelector('${logo}'); const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 64; const context = canvas.getContext('2d');
@@ -421,6 +564,8 @@ try {
   await command('Performance.enable')
   await evaluate("document.fonts.ready.then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))))")
   const layoutCount = async () => (await command('Performance.getMetrics')).metrics.find(metric => metric.name === 'LayoutCount').value
+  // Allow boot-time Auth and visibility recovery to settle before sampling idle motion.
+  await delay(600)
   const layoutBefore = await layoutCount()
   await delay(500)
   assert.equal(await layoutCount(), layoutBefore, 'Settling logo must not trigger layout on each frame')
@@ -439,7 +584,74 @@ try {
     assert.deepEqual(before.map(([x,y,w,h])=>[x,y-before[0][1],w,h]), after.map(([x,y,w,h])=>[x,y-after[0][1],w,h]))
   }
   await evaluate('window.scrollTo(0,0)')
-  await screenshot('phase21-landing-light.png')
+  await screenshot('phase42-landing-light.png')
+  await reviewScreen('landing')
+  await viewport(1280)
+  await command('Emulation.setTouchEmulationEnabled', { enabled: false })
+  await evaluate('window.scrollTo(0,0)')
+  const scene = await evaluate("(() => { const r=document.querySelector('.cover').getBoundingClientRect(); return {x:r.left+r.width*.8, y:r.top+r.height*.5} })()")
+  const point = { x: Math.round(scene.x), y: Math.round(scene.y) }
+  const pointerClick = async () => {
+    await command('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, ...point })
+    await command('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...point })
+  }
+  await pointerClick()
+  await pointerClick()
+  assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.click-ripple'), r => [parseFloat(r.style.left), parseFloat(r.style.top), getComputedStyle(r).pointerEvents])"), [[point.x, point.y, 'none']])
+  await waitFor("!document.querySelector('.click-ripple')")
+  await command('Input.dispatchMouseEvent', { type:'mouseMoved', ...scene })
+  await waitFor("document.querySelector('.cover').hasAttribute('data-tracking') && parseFloat(document.querySelector('.cover').style.getPropertyValue('--pointer-x')) > .4")
+  await delay(250)
+  assert.ok(await evaluate("parseFloat(getComputedStyle(document.querySelector('.sky-disc')).translate) < -3"))
+  const starStyle = property => evaluate(`getComputedStyle(document.querySelector('.cover .ambient-stars'), '::after').${property}`)
+  assert.match(await starStyle('animationName'), /star-drift, star-twinkle/)
+  assert.ok(parseFloat(await starStyle('translate')) > .5)
+  await evaluate("document.querySelector('footer').scrollIntoView({block:'end'})")
+  const footerPoint = await evaluate("(() => { const r=document.querySelector('footer').getBoundingClientRect(); return {x:r.width*.85,y:r.top+r.height/2} })()")
+  await command('Input.dispatchMouseEvent', { type: 'mouseMoved', ...footerPoint })
+  await waitFor("parseFloat(getComputedStyle(document.querySelector('footer .mascot-art')).translate) > .5")
+  await evaluate('window.scrollTo(0,0)')
+  await evaluate("Object.defineProperty(document,'hidden',{value:true,configurable:true}); document.dispatchEvent(new Event('visibilitychange'))")
+  assert.match(await starStyle('animationPlayState'), /^paused(?:, paused)*$/)
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('footer .mascot[data-placement=corner] img')).animationPlayState"), 'paused')
+  await evaluate("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))")
+  await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
+  await waitFor("!document.querySelector('.cover').hasAttribute('data-tracking') && getComputedStyle(document.querySelector('.sky-disc')).animationName === 'none'")
+  assert.equal(await starStyle('animationName'), 'none')
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('footer .mascot[data-placement=corner]')).display"), 'none')
+  await pointerClick()
+  assert.ok(!await evaluate("document.querySelector('.click-ripple')"))
+  await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] })
+  await waitFor("matchMedia('(prefers-reduced-motion: no-preference)').matches")
+  await evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))')
+  await command('Input.dispatchMouseEvent', { type:'mouseMoved', x:scene.x + 2, y:scene.y })
+  await waitFor("document.querySelector('.cover').hasAttribute('data-tracking')")
+  await command('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 })
+  await waitFor("!document.querySelector('.cover').hasAttribute('data-tracking')")
+  assert.equal(await starStyle('animationName'), 'none')
+  await command('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
+  await command('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await waitFor("document.querySelector('.click-ripple')")
+  await waitFor("!document.querySelector('.click-ripple')")
+  await command('Emulation.setTouchEmulationEnabled', { enabled: false })
+  await focus('[role=tab][aria-selected=true]'); await key('ArrowRight')
+  assert.equal(await evaluate('document.querySelector("[role=tab][aria-selected=true]").textContent'), 'Practice')
+  await click('.motion-toggle'); await waitFor("getComputedStyle(document.querySelector('.sky-near')).animationName === 'none'")
+  assert.equal(await starStyle('animationName'), 'none')
+  await waitFor("!document.querySelector('.click-ripple')")
+  await pointerClick()
+  assert.ok(!await evaluate("document.querySelector('.click-ripple')"))
+  await click('.motion-toggle'); await waitFor("getComputedStyle(document.querySelector('.sky-near')).animationName === 'ridge-drift'")
+  for (const width of [375, 1280]) {
+    await viewport(width)
+    const frames = await evaluate(`new Promise(resolve => {
+    const intervals = []; let last = 0;
+    function sample(t) { if (last) intervals.push(t-last); last=t;
+      if (intervals.length < 90) requestAnimationFrame(sample); else resolve(intervals.sort((a,b)=>a-b)[85]); }
+    requestAnimationFrame(sample);
+  })`)
+    console.log(`Landing animation at ${width}px, frame interval p95 (90 samples):`, frames.toFixed(1), 'ms')
+  }
   await focus('.skip-link'); await key('Enter')
   assert.equal(await evaluate('document.activeElement.id'), 'main-content')
   pass('Logo is transparent, reserved, and pauses on tab hide. No layout recalculations during sampled logo motion or geometry shifts during repeated reveals. Skip link focuses main.')
@@ -448,6 +660,8 @@ try {
   assert.equal(await evaluate('document.querySelector(".sidebar")'), null)
   appOrigin = 'http://127.0.0.1:5174'
   await verifyAuth()
+  await verifyLibrary({goto,press,click,enter,evaluate,waitFor,reviewScreen,login,auth})
+  pass("Personal library workflow, persisted editor, failed-save retry, folder and reviewer actions.")
   await evaluate("localStorage.setItem('knowit-theme', 'light')")
 
   const routes = [
@@ -461,14 +675,19 @@ try {
     await viewport(width)
     for (const [path, heading] of routes) {
       await goto(path, heading)
+      await verifyMascotSpacing()
+      if (width === 1280) await reviewScreen(path.slice(1).replaceAll('/', '-'))
       assert.equal(await evaluate('document.querySelectorAll("main").length'), 1, path)
       assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, `${path} overflows at ${width}px`)
       assert.ok(await evaluate('document.title.includes("Knowit")'))
     }
-    await goto('/', 'A personal space to study what matters.')
+    await goto('/', 'Give your notes another life.')
+    await verifyMascotSpacing()
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, `landing overflows at ${width}px`)
   }
-  pass('All requested pages, focused study shell, and both fallbacks load at 320/375/768/1280/1600px with one main landmark and no horizontal overflow.')
+  await goto('/app', 'Your study space')
+  await verifyCompactDashboard()
+  pass('Responsive pages fit 320/375/768/1280/1600px. Desktop dashboard banners and compact sidebars fit the content with mascots outside layout flow.')
 
   await goto('/app/study/session', 'Room to focus')
   await evaluate('window.knowitBeforeRefresh = true')
@@ -482,19 +701,23 @@ try {
   pass('Hard refresh preserves the nested route and persisted light theme. Chromium decodes the official SVG favicon.')
 
   await goto('/app/reviewers/new', 'Create reviewer')
-  assert.equal(await evaluate('Array.from(document.querySelectorAll("form input, form textarea, form select, form button")).every(e => e.matches(":disabled"))'), true)
+  await waitFor("document.querySelector('form input[required]') && document.querySelector('form button[type=submit]').disabled")
   await goto('/app/study/session', 'Room to focus')
   assert.equal(await evaluate('document.querySelector(".sidebar")'), null)
-  pass('The reviewer editor shell cannot submit and the focused study layout excludes the sidebar.')
+  assert.ok(!await evaluate("document.querySelector('.ambient-stars')"))
+  assert.ok(!await evaluate("document.querySelector('.mascot')"))
+  pass('An empty reviewer title cannot submit and the focused study layout excludes the sidebar.')
+  await click('.focus-layout h1')
+  assert.ok(!await evaluate("document.querySelector('.click-ripple')"))
 
   await viewport(375)
-  await goto('/', 'A personal space to study what matters.')
-  await screenshot('phase21-landing-mobile.png')
+  await goto('/', 'Give your notes another life.')
+  await screenshot('phase42-landing-mobile.png')
   await goto('/app/library', 'My library')
   await click('.app-mobile-header button')
   await waitFor('!!document.querySelector("dialog[open]")')
   await delay(250)
-  await screenshot('phase21-mobile-navigation.png')
+  await screenshot('phase42-mobile-navigation.png')
   for (let i = 0; i < 15; i++) { await key('Tab'); assert.equal(await evaluate('!!document.activeElement.closest("dialog")'), true) }
   await key('Escape')
   await waitFor('!document.querySelector("dialog[open]")')
@@ -519,7 +742,7 @@ try {
   assert.equal(await evaluate('document.activeElement.textContent'), 'Dark')
   await key('Enter')
   await waitFor('document.documentElement.dataset.theme === "dark"')
-  await screenshot('phase21-app-dark.png')
+  await screenshot('phase42-app-dark.png')
   assert.equal(await evaluate('localStorage.getItem("knowit-theme")'), 'dark')
   await command('Network.setBlockedURLs', { urls: ['*assets/index-*.js', '*/src/main.tsx*'] })
   await command('Page.reload')
@@ -527,13 +750,13 @@ try {
   assert.equal(await evaluate('document.getElementById("root").childElementCount'), 0)
   assert.equal(await evaluate('document.documentElement.style.colorScheme'), 'dark')
   await command('Network.setBlockedURLs', { urls: [] })
-  await goto('/', 'A personal space to study what matters.')
-  await screenshot('phase21-landing-dark.png')
+  await goto('/', 'Give your notes another life.')
+  await screenshot('phase42-landing-dark.png')
   await goto('/app/settings', 'Settings')
   await focus('input[type=checkbox]')
   await key(' ', 'Space')
   await waitFor('document.documentElement.dataset.motion === "reduced"')
-  await goto('/', 'A personal space to study what matters.')
+  await goto('/', 'Give your notes another life.')
   assert.equal(await evaluate(`getComputedStyle(document.querySelector('${logo}')).animationName`), 'none')
   assert.ok(parseFloat(await evaluate('getComputedStyle(document.querySelector(".btn")).transitionDuration')) <= .001)
   await goto('/app/settings', 'Settings')
@@ -551,12 +774,18 @@ try {
   await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] })
   assert.equal(await evaluate('document.documentElement.dataset.theme'), 'light')
   const injected = await command('Page.addScriptToEvaluateOnNewDocument', { source: "Object.defineProperty(window,'localStorage',{configurable:true,get(){throw new Error('Storage disabled for verification')}})" })
-  await goto('/', 'A personal space to study what matters.')
+  await goto('/', 'Give your notes another life.')
   assert.equal(await evaluate('document.documentElement.dataset.theme'), 'dark')
   await click('[aria-haspopup="menu"]'); await click('[role="menuitem"]')
   await waitFor('document.documentElement.dataset.theme === "light"')
   await command('Page.removeScriptToEvaluateOnNewDocument', { identifier: injected.identifier })
   pass('Theme menu/select, persisted pre-React theme, system changes, explicit overrides, and unavailable storage all work.')
+  const constrained = await command('Page.addScriptToEvaluateOnNewDocument', { source: "Object.defineProperty(navigator,'deviceMemory',{configurable:true,value:2})" })
+  await goto('/', 'Give your notes another life.')
+  assert.ok(await evaluate("document.documentElement.hasAttribute('data-simple-scenery') && getComputedStyle(document.querySelector('.sky-far')).animationName === 'none'"))
+  assert.equal(await starStyle('animationName'), 'none')
+  await command('Page.removeScriptToEvaluateOnNewDocument', { identifier: constrained.identifier })
+  pass('Ambient stars stay behind auth and admin content, drift subtly on desktop, pause in hidden tabs, and stay still on touch, low-memory and reduced-motion devices.')
 
   // Contrast for semantic text, action, border, and focus pairs in both themes.
   for (const theme of ['light', 'dark']) {
@@ -633,11 +862,13 @@ try {
   pass('Dialog focus containment/restoration; dropdown Up/Down/Home/Tab/Escape/disabled skipping; tooltip focus/hover/Escape and hoverable content.')
 
   await click('#toast-trigger'); await waitFor('!!document.querySelector(".toast")')
+  assert.ok(await evaluate("!!document.querySelector('.toast .mascot[data-placement=notice]') && !!document.querySelector('.loading-state .mascot')"))
   await hover('.toast'); await delay(850)
   assert.equal(await evaluate('!!document.querySelector(".toast")'), true)
   await command('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 0, y: 0 })
   await waitFor('!document.querySelector(".toast")')
   await click('#toast-trigger'); await waitFor('!!document.querySelector(".toast")'); await focus('.toast button')
+  await reviewScreen('feedback')
   await delay(850); assert.equal(await evaluate('!!document.querySelector(".toast")'), true)
   await focus('#toast-trigger'); await waitFor('!document.querySelector(".toast")')
   await click('#toast-trigger'); await waitFor('!!document.querySelector(".toast")')
@@ -647,6 +878,7 @@ try {
   await waitFor('!document.querySelector(".toast")')
   await click('#error-toast-trigger'); await delay(850)
   assert.equal(await evaluate('document.querySelector(".toast [role=alert]")?.textContent'), 'Persistent error')
+  assert.ok(!await evaluate("document.querySelector('.toast .mascot')"))
   await click('.toast button'); await waitFor('!document.querySelector(".toast")')
   await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Try again').click()")
   assert.equal(await evaluate('document.getElementById("retries").textContent'), '1')

@@ -1,0 +1,113 @@
+/* Bound the moving ink to its own surface. Controls stay on a stable plane. */
+.click-ripple {
+  position: fixed;
+  z-index: 100;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  opacity: 0;
+  animation: click-ripple-out var(--motion-feedback) ease-out;
+}
+.click-ripple::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border: 1.5px solid var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  border-radius: 50%;
+}
+dialog > .click-ripple { position: absolute; }
+@keyframes click-ripple-out {
+  from { opacity: .55; transform: scale(.35); }
+  to { opacity: 0; transform: scale(1); }
+}
+:root[data-motion='reduced'] .click-ripple, .focus-layout .click-ripple { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .click-ripple { visibility: hidden; } }
+
+.dashboard-scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  padding-inline-end: clamp(3.9rem, 11vw, 9rem);
+  margin-bottom: 1.35rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: linear-gradient(105deg, var(--panel), var(--paper) 60%, var(--primary-soft));
+}
+.dashboard-scene .page-heading, .scene-ledger .admin-heading { margin: 0; }
+.scene-ledger .admin-heading { padding: 0; }
+.scene-print {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: min(50%, 29rem);
+  color: var(--primary);
+  opacity: .46;
+  mask-image: linear-gradient(to right, transparent, black 76%);
+  overflow: hidden;
+}
+.scene-ledger .scene-print { width: min(32%, 18rem); opacity: .24; }
+.scene-drift { position: absolute; inset: -14px; animation: print-drift 17s ease-in-out infinite alternate; }
+.scene-ledger .scene-drift { animation-duration: 24s; }
+.scene-drift svg { width: 100%; height: 100%; }
+@keyframes print-drift { to { transform: translate3d(-11px, 6px, 0); } }
+:root[data-tab-hidden] .scene-drift { animation-play-state: paused; }
+.dashboard-scene .motion-toggle { bottom: .45rem; right: .55rem; }
+.scene-desk .page-heading { max-width: 42rem; overflow-wrap: anywhere; }
+
+/* Focus provides the same emphasis as hover without moving a keyboard target. */
+.control, .admin-filters, .menu-item, .admin-table tbody tr, .desk-index a, .empty-state, .preview-sheet {
+  transition: background-color var(--motion-hover), border-color var(--motion-hover), box-shadow var(--motion-hover);
+}
+.control:focus-visible { background: var(--panel); box-shadow: 0 0 0 5px var(--primary-soft); }
+.field-adorned:focus-within > svg, .field:focus-within .field-label { color: var(--primary); }
+.admin-filters:focus-within, .empty-state:focus-within, .preview-sheet:focus-within { box-shadow: 0 0 0 2px var(--primary-soft), var(--paper-shadow); }
+.admin-table tbody tr:focus-within { background: var(--primary-soft); }
+.section-nav a:focus-visible, .menu-item:focus-visible, .guide-tabs button:focus-visible { background: var(--primary-soft); }
+.text-link { text-underline-offset: .2em; transition: text-underline-offset var(--motion-hover), color var(--motion-hover); }
+.text-link:is(:hover, :focus-visible) { text-underline-offset: .36em; color: var(--primary-hover); }
+.btn .ui-icon, .desk-index a .ui-icon, .guide-tabs .ui-icon { transition: transform var(--motion-hover) var(--ease-spring); }
+
+/* Pointer coordinates drive only local artwork. Small/touch viewports use static interaction states. */
+@media (hover: hover) and (pointer: fine) {
+  .btn:not(:disabled):hover { border-color: color-mix(in srgb, var(--primary) 60%, var(--line)); }
+  .btn-primary:not(:disabled):hover { box-shadow: 0 4px 0 var(--button-edge), 0 7px 16px color-mix(in srgb, var(--primary) 24%, transparent); }
+  .control:hover:enabled { box-shadow: inset 0 0 0 1px var(--control-border); }
+  .desk-index a:hover, .menu-item:enabled:hover { background: var(--primary-soft); }
+  .admin-chart:has(summary:hover), .admin-filters:hover, .empty-state:has(.btn:hover) { box-shadow: var(--paper-shadow); }
+  .journal-nav:hover, .guide-tabs button:hover { color: var(--primary); text-decoration: underline; text-underline-offset: .3em; }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  :root:not([data-motion='reduced']) .btn-primary:not(:disabled):hover:not(:active) { translate: 0 -2px; }
+  :root:not([data-motion='reduced']) .btn-secondary:not(.google-sign-in):not(:disabled):active { scale: .98; }
+  :root:not([data-motion='reduced']) :is(.desk-index a, .guide-tabs button, .btn-secondary):hover .ui-icon { transform: rotate(-7deg) translateY(-1px); }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) and (min-width: 48rem) {
+  .sky-disc, .sky-near, .atlas-orbit, .scene-drift svg { transition: translate 230ms var(--ease-soft); }
+  .sky-disc { translate: calc(var(--pointer-x, 0) * -12px) calc(var(--pointer-y, 0) * -7px); }
+  .sky-near, .atlas-orbit, .scene-drift svg { translate: calc(var(--pointer-x, 0) * 9px) calc(var(--pointer-y, 0) * 5px); }
+  .preview-sheet::before {
+    content: ''; position: absolute; pointer-events: none; z-index: -1; inset: -1px;
+    border: 1px solid var(--line); border-radius: inherit; background: linear-gradient(125deg, var(--panel) 58%, var(--paper));
+    transform: perspective(500px) rotateX(calc(var(--pointer-y, 0) * -1.5deg)) rotateY(calc(var(--pointer-x, 0) * 2deg));
+    transition: transform 180ms var(--ease-soft), border-color var(--motion-hover);
+  }
+  .preview-sheet[data-tracking]::before { border-color: var(--control-border); }
+  .cover-mascot .brand-art { transform: translate3d(calc(var(--pointer-x, 0) * 4px), calc(var(--pointer-y, 0) * 3px), 0); transition: transform 240ms var(--ease-spring); }
+}
+@media (max-width: 47.99rem) {
+  .scene-print { width: 40%; opacity: .32; }
+  .scene-ledger .scene-print { width: 32%; }
+  .auth-cover .atlas-grid { animation: atlas-breathe 12s ease-in-out infinite alternate; }
+  @keyframes atlas-breathe { to { opacity: .48; } }
+}
+:root[data-simple-scenery] :is(.sky-far, .atlas-orbit, .scene-drift) { animation: none; }
+:root[data-motion='reduced'] .scene-drift { animation: none; }
+:root[data-motion='reduced'] :is(.section-nav a:hover .ui-icon, .earth-diagram) { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .section-nav a:hover .ui-icon { transform: none; }
+  .brand-hero:hover { rotate: none !important; }
+}
+@media (prefers-reduced-motion: reduce) { .scene-drift { animation: none; } }

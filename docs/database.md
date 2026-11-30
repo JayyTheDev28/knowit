@@ -1,6 +1,6 @@
 # Knowit database foundation
 
-Phase 3 prepares eight user-owned PostgreSQL tables in Supabase. Cloudflare Pages serves the React frontend. The current preview requires no user session and leaves account and reviewer screens as previews.
+Phase 3 prepares eight user-owned PostgreSQL tables in Supabase. Cloudflare Pages serves the React frontend. Phase 5 uses authenticated access to the personal library and editor.
 
 Phase 3.1 adds four administrative tables without editing the Phase 3 migration. [Admin permissions and manual owner assignment](admin.md)
 
@@ -132,3 +132,12 @@ Auth Admin deleted the fixture. Follow-up read-only checks found zero matching A
 **Cleanup verified.** Both test accounts were removed through Supabase Auth Admin. Follow-up checks found zero matching Auth users, identities, sessions, refresh tokens, role rows, profiles, rows in the seven other core tables, and announcement fixtures. The production settings row was left untouched and its timestamp matched after the tests. Six fixture audit entries remain intentionally. [Admin verification and audit inventory](admin.md#production-verification)
 
 The hosted operator tested admin settings access and a zero-row update against an unused ID. A write to the live settings singleton was outside fixture scope. Actual settings changes remain covered by the local SQL suite and verified production grants and policies. The signed-in hosted security checks otherwise passed as recorded below. [Progress](progress.md#approved-hosted-signed-in-verification)
+
+
+## Phase 5 reviewer transactions
+
+The additive migration `20261130000100_reviewer_editor.sql` introduces two authenticated, security-invoker RPCs. `reviewer_document` reads one consistent snapshot. `save_reviewer_document` locks the owner?s reviewer, checks its expected revision, validates section membership and writes the full edit in one transaction. Existing IDs survive reordering. Copies receive fresh IDs and independent bookmarks. Creation and save keys support retries after an uncertain network result. Child changes also update the parent revision. Every operation remains subject to existing RLS, grants, suspension and maintenance policies.
+
+A section supports a title and position. Explanations and hints use their existing columns, and free-form study notes use question properties. Standalone study notes use a flashcard-format row with a study-note marker in its properties and a plain-text body. Matching answers are term/definition pairs, true/false uses a boolean, and multi-answer, blank and sequence formats use arrays. Image identification accepts an HTTPS reference link. Bookmarks use `questions.is_bookmarked`.
+
+Run `supabase migration list` against the intended linked project and `supabase db push --dry-run`. Confirm the new migration is the only pending version before approving `supabase db push`. Apply it before releasing the new frontend. Hosted migration and write verification require explicit approval. Local tests include `supabase/tests/reviewer_editor.sql` and the five existing isolation suites.

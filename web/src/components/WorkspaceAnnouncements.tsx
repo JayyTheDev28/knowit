@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getSupabaseClient } from '../lib/supabase'
 import { Button } from './ui/Button'
+import { Icon } from './Icon'
 
 type Notice = { id: string; title: string; body: string }
 
@@ -38,7 +39,7 @@ export function WorkspaceAnnouncements() {
   if (!state?.notices.length) return null
   return <aside className="admin-announcement mb-5" aria-label="Platform announcements">
     {state.notices.map(notice => <details className="workspace-announcement" key={notice.id}>
-      <summary className="min-h-11 cursor-pointer content-center font-semibold">{notice.title}</summary>
+      <summary className="min-h-11 cursor-pointer content-center font-semibold"><span className="inline-flex items-center gap-2 align-middle"><Icon name="announcements" size={16} />{notice.title}</span></summary>
       <p className="mb-3 whitespace-pre-wrap break-words text-sm">{notice.body}</p>
     </details>)}
     {state.total > limit && limit < 1000 && <Button variant="ghost" onClick={() => show(value => Math.min(value + 5, 1000))}>Show more announcements</Button>}

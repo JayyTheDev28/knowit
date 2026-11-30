@@ -2,6 +2,14 @@
 
 Source: [Knowit_Development_Plan.pdf](Knowit_Development_Plan.pdf), all 12 pages. Planning baseline: November 2026. The original PDFs are preserved as historical references. Phase 2.2 updates the active hosting decisions in this Markdown plan to Cloudflare Pages. See [progress](progress.md) for actual status and [design guidelines](design-guidelines.md) for the visual and interaction restrictions.
 
+## Phase 5 personal library and reviewer editor
+
+Authenticated users organize reviewers into folders and edit ordered sections and questions. The existing bookmark flag supports a personal question bookmark index. The dashboard shows saved reviewer totals, folders and recent edits. Study sessions, scheduling, imports and AI remain later work.
+
+## Phase 4.2 visual approval
+
+Redesign the public journal, account forms, student workspace and administrator console. Keep the original mascot, functional account flows, database authorization and deployment configuration. Provide a working sample recall card and honest previews until reviewer persistence and study sessions ship. Compare screenshots in both themes at phone, tablet and desktop widths, measure motion in Chromium, and stop for visual approval before Phase 5. [Design standards](design-guidelines.md)
+
 ## Phase 4 authentication boundary
 
 Add email and Google sign-in, signup confirmation and password recovery, persistent sessions, protected workspaces, profile editing, and TOTP MFA for privileged administrators. Phase 4 adds only a minimal administrator entry. Phase 4.1 owns the full admin interface. Hosted rollout and write tests require separate approvals. [Authentication guide](authentication.md)

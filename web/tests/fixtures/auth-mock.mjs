@@ -1,9 +1,11 @@
+import { libraryFixture } from './library-mock.mjs'
 const users = {
   ordinary: { id: '10000000-0000-4000-8000-000000000001', email: 'reader@example.invalid', role: 'user', status: 'active', name: 'Study Reader', enrolled: false },
   admin: { id: '10000000-0000-4000-8000-000000000002', email: 'owner@example.invalid', role: 'admin', status: 'active', name: 'Study Owner', enrolled: false },
 }
 
 export function authFixture() {
+  const material = libraryFixture()
   const accounts = structuredClone(users)
   const requests = []
   const stamp = '2026-11-28T00:00:00Z'
@@ -107,6 +109,7 @@ export function authFixture() {
         }])
         const admin = account.role === 'admin' && account.status === 'active' && claims.aal === 'aal2'
         const available = admin || !settings.maintenance_mode
+        if (material({account,available,path,method,data,url,res,send,issue,controls})) return
         if (path === '/rest/v1/rpc/workspace_available') return send(res, available)
         if (path.startsWith('/rest/v1/rpc/admin_') || path === '/rest/v1/rpc/set_account_status') {
           if (!admin) return issue(res, '42501', 403)

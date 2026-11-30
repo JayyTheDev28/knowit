@@ -9,7 +9,14 @@ const content = {
   achievements: { title: 'Achievements', intro: 'A place to recognize your own learning milestones.', empty: 'Your milestones are still ahead', description: 'Achievements will reflect completed study activity. Nothing is earned or tracked in this preview, and learning will never be locked behind achievements.', action: 'Explore the study area', to: '/app/study' },
 } as const
 
+const artwork = {
+  planner: { mascot: 'tuxedo-laptop', motion: 'sway' },
+  bookmarks: { mascot: 'tabby-reading', motion: 'sway' },
+  progress: { mascot: 'tuxedo-thinking', motion: 'float' },
+  achievements: { mascot: 'tabby-celebrating', motion: 'hop' },
+} as const
+
 export default function FeatureShellPage({ feature }: { feature: keyof typeof content }) {
   const page = content[feature]
-  return <><PageHeading title={page.title} description={page.intro} /><div className="border-t border-line"><EmptyState title={page.empty} description={page.description} action={<LinkButton to={page.to} variant="secondary">{page.action}</LinkButton>} /></div></>
+  return <><PageHeading title={page.title} description={page.intro} /><div className="border-t border-line"><EmptyState icon={feature} {...artwork[feature]} title={page.empty} description={page.description} action={<LinkButton to={page.to} variant="secondary">{page.action}</LinkButton>} /></div></>
 }

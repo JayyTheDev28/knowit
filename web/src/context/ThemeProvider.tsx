@@ -11,7 +11,7 @@ function applyTheme(preference: ThemePreference) {
   document.documentElement.dataset.theme = theme
   document.documentElement.dataset.themePreference = preference
   document.documentElement.style.colorScheme = theme
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#171923' : '#f8f9fc')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#171622' : '#f7f6fc')
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {

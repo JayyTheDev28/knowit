@@ -48,7 +48,7 @@ export function MfaPage() {
     })
   }
 
-  return <AuthFrame title={needsEnrollment ? 'Set up administrator MFA' : 'Verify administrator sign-in'} text={needsEnrollment
+  return <AuthFrame title={needsEnrollment ? 'Set up administrator MFA' : 'Verify administrator sign-in'} mascot="tuxedo-sitting" text={needsEnrollment
     ? 'Use a TOTP authenticator app to protect your administrator account.'
     : 'Use a current code from your authenticator to open the administrator area.'}>
     {failedAttempt === attempt ? <div className="grid gap-4"><p role="alert">Knowit could not load your enrolled factors.</p><Button variant="secondary" onClick={() => retry(v => v + 1)}>Try again</Button></div>
@@ -86,7 +86,7 @@ export function SuspendedPage() {
   if (auth.initializing || auth.signingOut || auth.authorizationLoading) return <LoadingState label="Checking account status…" />
   if (!auth.session) return <Navigate to="/login" replace />
   if (auth.account?.access.status === 'active') return <Navigate to="/app" replace />
-  return <AuthFrame title={auth.account ? 'Account suspended' : 'Account status unavailable'} text={auth.account
+  return <AuthFrame title={auth.account ? 'Account suspended' : 'Account status unavailable'} mascot="tabby-loaf" motion="still" text={auth.account
     ? 'This account cannot access the study space while suspended. If your access has been restored, check your status again.'
     : 'Knowit could not verify your account status. You can retry or sign out.'}>
     <div className="flex flex-wrap gap-3"><Button variant="secondary" onClick={auth.reload}>Check account status</Button><SignOutButton /></div>

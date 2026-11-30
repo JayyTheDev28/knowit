@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from './Button'
+import { Mascot } from '../Mascot'
 
 export function Toast({ id, message, tone, duration, onDismiss }: { id: number; message: string; tone: 'neutral' | 'error'; duration: number; onDismiss: (id: number) => void }) {
   const [hovered, setHovered] = useState(false)
@@ -42,7 +43,10 @@ export function Toast({ id, message, tone, duration, onDismiss }: { id: number; 
       if (event.relatedTarget instanceof HTMLElement && !event.currentTarget.contains(event.relatedTarget)) lastFocus.current = event.relatedTarget
       setFocused(true)
     }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}>
-    <p role={tone === 'error' ? 'alert' : 'status'} className={tone === 'error' ? 'text-sm text-danger' : 'text-sm'}>{message}</p>
+    <div className="toast-message">
+      {tone === 'neutral' && <Mascot variant="tabby-celebrating" size="tiny" placement="notice" motion="peek" intensity="playful" />}
+      <p role={tone === 'error' ? 'alert' : 'status'} className={tone === 'error' ? 'text-sm text-danger' : 'text-sm'}>{message}</p>
+    </div>
     <Button variant="ghost" aria-label={`Dismiss notification: ${message}`} onClick={dismiss}>Dismiss</Button>
   </div>
 }

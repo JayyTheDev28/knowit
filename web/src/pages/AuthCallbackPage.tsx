@@ -71,7 +71,7 @@ export default function AuthCallbackPage() {
     : input.callback.kind === 'rejected' ? 'Sign-in was cancelled, denied, or the link expired. Start again.'
     : input.callback.kind === 'invalid' ? 'This sign-in link is invalid or has already been used.' : error
   const recovery = input.callback.kind === 'token' && input.callback.type === 'recovery'
-  return <AuthFrame title="Continue to Knowit" text="Finish the requested sign-in or account action.">
+  return <AuthFrame title="Continue to Knowit" mascot="tuxedo-winking" text="Finish the requested sign-in or account action.">
     {rejected ? <div className="grid gap-4"><p role="alert">{rejected}</p><Link className="text-link" to="/login">Back to login</Link><Link className="text-link" to="/forgot-password">Request a reset link</Link><Link className="text-link" to="/auth/confirm">Request a confirmation link</Link></div>
       : started ? <LoadingState label="Verifying your link…" />
       : <Button onClick={() => start(true)}>{recovery ? 'Continue to reset password' : 'Confirm email'}</Button>}

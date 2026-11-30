@@ -38,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!client) return
     // Auth holds a lock while notifying subscribers. All API calls run in separate effects.
     const { data: { subscription } } = client.auth.onAuthStateChange((event, next) => {
-      if (activeUser.current && !next && !logout.current) setExpired(true)
+      if (event === 'SIGNED_OUT' && activeUser.current && !next && !logout.current) setExpired(true)
       if (next) setExpired(false)
       if (event === 'PASSWORD_RECOVERY' && next) setRecovery(next)
       if (event === 'SIGNED_OUT') setRecovery(null)
@@ -120,12 +120,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     finally { if (!completed) { logout.current = false; setSigningOut(false) } }
   }
 
+  const dismissExpiry = useCallback(() => setExpired(false), [])
   const current = resolution?.token === token && session ? resolution : null
   return <AuthContext.Provider value={{
     session, initializing, account: current?.account ?? null,
     authorizationLoading: Boolean(token && !current),
     error: current?.error ?? (client ? null : 'Authentication is unavailable. Check the project configuration.'),
-    expired, signingOut, signOut, reload: () => refresh(v => v + 1),
+    expired, dismissExpiry, signingOut, signOut, reload: () => refresh(v => v + 1),
     recovery: Boolean(session && recoverySession && recoverySession === sessionId(session)), setRecovery,
   }}>{children}</AuthContext.Provider>
 }

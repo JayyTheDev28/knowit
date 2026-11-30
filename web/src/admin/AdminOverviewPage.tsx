@@ -24,7 +24,7 @@ function TrendChart({ title, values, field, monthly }: {
     {max === 0 ? <p className="py-4 text-sm text-muted">No activity in this period.</p> : <>
       <div className="admin-bars" aria-hidden="true">
         {values.map(point => <div key={point.date} title={`${label(point.date)} · ${formatCount(point[field])}`}>
-          <span style={{ blockSize: `${point[field] / max * 100}%` }} />
+          <span style={{ transform: `scaleY(${point[field] / max})` }} />
         </div>)}
       </div>
       <div className="flex justify-between gap-2 text-xs text-muted" aria-hidden="true">

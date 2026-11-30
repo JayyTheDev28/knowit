@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { PageHeading } from '../components/PageHeading'
+import { Mascot } from '../components/Mascot'
 import { Checkbox, Select } from '../components/ui/Fields'
 import { useTheme } from '../context/theme-context'
 import { useToast } from '../context/toast-context'
@@ -13,7 +14,10 @@ export default function SettingsPage() {
   const { account, reload } = useAuth()
   const [reduceMotion, setReduceMotion] = useState(() => document.documentElement.dataset.motion === 'reduced')
   return <>
-    <PageHeading title="Settings" description="Make your study space comfortable for you." />
+    <div className="settings-heading" data-mascot-host>
+      <PageHeading title="Settings" description="Make your study space comfortable for you." />
+      <Mascot variant="tabby-sitting" size="small" placement="empty" motion="slide" reaction="hover" />
+    </div>
     <section className="grid gap-6 border-t border-line py-7 sm:grid-cols-2">
       <div><h2 className="text-xl">Appearance</h2><p className="mt-3 max-w-sm text-sm text-muted">Choose a theme, or let Knowit follow your device. This preference stays in this browser when browser storage is available.</p></div>
       <div className="max-w-sm"><Select label="Theme" value={preference} onChange={event => {

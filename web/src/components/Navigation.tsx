@@ -1,13 +1,11 @@
-import { NavLink } from 'react-router'
+import { SectionNavigation, type Section } from './SectionNavigation'
 
 const navigation = [
-  ['/app', 'Home'], ['/app/library', 'My library'], ['/app/study', 'Study'],
-  ['/app/planner', 'Study planner'], ['/app/bookmarks', 'Bookmarks'],
-  ['/app/progress', 'Progress'], ['/app/achievements', 'Achievements'], ['/app/settings', 'Settings'],
-] as const
+  ['/app', 'Home', 'home'], ['/app/library', 'My library', 'library'], ['/app/study', 'Study', 'study'],
+  ['/app/planner', 'Study planner', 'planner'], ['/app/bookmarks', 'Bookmarks', 'bookmarks'],
+  ['/app/progress', 'Progress', 'progress'], ['/app/achievements', 'Achievements', 'achievements'], ['/app/settings', 'Settings', 'settings'],
+] as const satisfies readonly Section[]
 
 export function Navigation({ onNavigate }: { onNavigate?: () => void }) {
-  return <nav aria-label="Application"><ul className="mobile-nav-list">
-    {navigation.map(([to, label]) => <li key={to}><NavLink className="nav-link" end={to === '/app'} to={to} onClick={onNavigate}>{label}</NavLink></li>)}
-  </ul></nav>
+  return <SectionNavigation label="Application" sections={navigation} onNavigate={onNavigate} />
 }

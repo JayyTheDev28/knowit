@@ -293,6 +293,9 @@ export type Database = {
       reviewers: {
         Row: {
           archived_at: string | null
+          last_save_at: string | null
+          last_save_key: string | null
+          creation_key: string | null
           created_at: string
           description: string | null
           folder_id: string | null
@@ -305,6 +308,9 @@ export type Database = {
         }
         Insert: {
           archived_at?: string | null
+          last_save_at?: string | null
+          last_save_key?: string | null
+          creation_key?: string | null
           created_at?: string
           description?: string | null
           folder_id?: string | null
@@ -317,6 +323,9 @@ export type Database = {
         }
         Update: {
           archived_at?: string | null
+          last_save_at?: string | null
+          last_save_key?: string | null
+          creation_key?: string | null
           created_at?: string
           description?: string | null
           folder_id?: string | null
@@ -498,6 +507,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      reviewer_document: { Args: { target: string }; Returns: Json }
+      save_reviewer_document: { Args: { target: string | null; expected: string | null; request_key: string; material: Json }; Returns: Json }
       admin_overview: { Args: { p_days: number }; Returns: Json }
       admin_resources: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_user_detail: { Args: { p_user_id: string }; Returns: Json }
