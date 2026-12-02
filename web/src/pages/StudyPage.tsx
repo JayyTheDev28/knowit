@@ -1,11 +1,17 @@
+import { useState } from 'react'
 import { PageHeading } from '../components/PageHeading'
 import { LinkButton } from '../components/ui/Button'
-import { EmptyState } from '../components/ui/States'
+import { Select } from '../components/ui/Fields'
+import { EmptyState, ErrorState, LoadingState } from '../components/ui/States'
+import { summaries, useResource } from '../library/data'
+import { SessionHistory, StudySetup } from '../study/StudySetup'
 
 export default function StudyPage() {
-  return <>
-    <PageHeading title="Study" description="Choose what to practice, then give it your attention." />
-    <div className="border-t border-line"><EmptyState icon="study" mascot="tuxedo-stretching" motion="stretch" title="Your first session is ahead" description="Prepare questions in your library now. Practice sessions will be available in a later phase." action={<LinkButton to="/app/library">Visit your library</LinkButton>} /></div>
-    <LinkButton variant="secondary" to="/app/study/session">Preview the study space</LinkButton>
-  </>
+  const {data,error,refresh}=useResource(summaries)
+  const [chosen,setChosen]=useState('')
+  const id=chosen || data?.find(r=>!r.archived_at)?.id || data?.[0]?.id
+  return <div className="practice-home"><PageHeading title="Study" description="Choose a reviewer and practice the questions you want to remember."/>
+    {error?<ErrorState description={error} onRetry={refresh}/>:!data?<LoadingState/>:!data.length?<EmptyState title="Your first session starts with a reviewer" description="Add questions to your library, then choose how to practice them." mascot="tuxedo-stretching" action={<LinkButton to="/app/library">Visit your library</LinkButton>}/>:
+    <><Select id="study-reviewer" label="Reviewer" value={id} onChange={e=>setChosen(e.target.value)}>{data.map(r=><option key={r.id} value={r.id}>{r.title}{r.archived_at?' (archived)':''}</option>)}</Select>{id && <StudySetup key={id} id={id}/>}</>}
+    <SessionHistory/></div>
 }

@@ -417,6 +417,7 @@ export type Database = {
           id: string
           mode: string
           owner_id: string
+          start_key: string | null
           started_at: string
           summary: Json
           updated_at: string
@@ -427,6 +428,7 @@ export type Database = {
           id?: string
           mode: string
           owner_id?: string
+          start_key?: string | null
           started_at?: string
           summary?: Json
           updated_at?: string
@@ -437,6 +439,7 @@ export type Database = {
           id?: string
           mode?: string
           owner_id?: string
+          start_key?: string | null
           started_at?: string
           summary?: Json
           updated_at?: string
@@ -507,6 +510,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      study_text: { Args: { value:string }; Returns:string }
+      start_study: { Args: { reviewer:string; kind:string; queue:string[]; options:Json; request_key:string }; Returns:string }
+      record_study_response: { Args: { target:string; question:string; response:Json; disposition:string }; Returns:Json }
       reviewer_document: { Args: { target: string }; Returns: Json }
       save_reviewer_document: { Args: { target: string | null; expected: string | null; request_key: string; material: Json }; Returns: Json }
       admin_overview: { Args: { p_days: number }; Returns: Json }

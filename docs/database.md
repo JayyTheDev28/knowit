@@ -141,3 +141,14 @@ The additive migration `20261130000100_reviewer_editor.sql` introduces two authe
 A section supports a title and position. Explanations and hints use their existing columns, and free-form study notes use question properties. Standalone study notes use a flashcard-format row with a study-note marker in its properties and a plain-text body. Matching answers are term/definition pairs, true/false uses a boolean, and multi-answer, blank and sequence formats use arrays. Image identification accepts an HTTPS reference link. Bookmarks use `questions.is_bookmarked`.
 
 Run `supabase migration list` against the intended linked project and `supabase db push --dry-run`. Confirm the new migration is the only pending version before approving `supabase db push`. Apply it before releasing the new frontend. Hosted migration and write verification require explicit approval. Local tests include `supabase/tests/reviewer_editor.sql` and the five existing isolation suites.
+
+
+## Phase 6 study persistence
+
+`20261202000100_study_sessions.sql` adds a per-owner session creation key and two security-invoker transactions with empty search paths. `start_study` validates the queue against the caller?s reviewer, freezes the ordered questions and setup options in the session summary, and returns the same session on a creation retry. A session uses one reviewer. The caller's existing RLS, account status and maintenance policies apply.
+
+`record_study_response` locks the session and grades against its snapshot. It records one response per queued question, updates personal progress for attempted questions, and timestamps completion when every question has a response. A repeated request returns the original outcome. A skip has no correctness or rating and leaves progress alone. A self-rating increments attempts but contributes nothing to graded accuracy. A question deleted during a session can be skipped; its former foreign-key target cannot receive new progress. Completed results retain the original wording and outcomes. Elapsed duration includes time away between recorded start and completion.
+
+Typed responses ignore case and surrounding or repeated whitespace. Only exact normalized answers or configured alternatives qualify. Sets of choices and matching pairs ignore order; blanks and sequences preserve order. Enumeration compares normalized items with multiplicity. These are personal learning records under the existing owner-write grants.
+
+Before production rollout, check the intended project's migration history and run `supabase db push --dry-run`. Review the pending Phase 6 migration and obtain approval for the remote push before deploying the frontend. The transaction and isolation fixture is `supabase/tests/study_sessions.sql`.

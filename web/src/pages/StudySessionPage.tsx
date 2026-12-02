@@ -1,10 +1,19 @@
+import { useCallback } from 'react'
+import { useSearchParams } from 'react-router'
 import { PageHeading } from '../components/PageHeading'
 import { LinkButton } from '../components/ui/Button'
-import { EmptyState } from '../components/ui/States'
+import { ErrorState, LoadingState } from '../components/ui/States'
+import { useResource } from '../library/data'
+import { loadSession } from '../study/session'
+import { SessionView } from '../study/SessionView'
 
-export default function StudySessionPage() {
-  return <>
-    <PageHeading title="Room to focus" description="Your questions will take center stage here, with navigation kept out of the way." />
-    <div className="border-t border-line"><EmptyState title="No session in progress" description="This is a preview of the study layout. Sessions and answer recording are not available yet." action={<LinkButton to="/app/study" variant="secondary">Return to study</LinkButton>} /></div>
-  </>
+function SavedSession({id}:{id:string}){
+  const read=useCallback(()=>loadSession(id),[id])
+  const {data,error,refresh}=useResource(read)
+  return error?<ErrorState description={error} onRetry={refresh}/>:data?<SessionView initial={data}/>:<LoadingState/>
+}
+export default function StudySessionPage(){
+  const [params]=useSearchParams()
+  const id=params.get('id')
+  return id?<SavedSession key={id} id={id}/>:<><PageHeading title="Room to focus" description="Choose a reviewer or resume a saved session."/><LinkButton to="/app/study">Return to study</LinkButton></>
 }

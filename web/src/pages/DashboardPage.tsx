@@ -6,6 +6,7 @@ import { LinkButton } from '../components/ui/Button'
 import { EmptyState, LoadingState, ErrorState } from '../components/ui/States'
 import { useAuth } from '../auth/auth-context'
 
+import { SessionHistory } from '../study/StudySetup'
 import { library, useResource } from '../library/data'
 
 const destinations: { path: string; title: string; description: string; icon: IconName }[] = [
@@ -31,5 +32,6 @@ export default function DashboardPage() {
       </>}</section>
       <section className="desk-index"><h2>In your journal</h2>{destinations.map(item => <Link key={item.path} to={item.path}><Icon name={item.icon}/><span><strong>{item.title}</strong><small>{item.description}</small></span></Link>)}</section>
     </div>
+    <SessionHistory completedOnly/>
   </>
 }

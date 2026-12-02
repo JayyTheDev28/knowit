@@ -2,6 +2,10 @@
 
 Source: [Knowit_Development_Plan.pdf](Knowit_Development_Plan.pdf), all 12 pages. Planning baseline: November 2026. The original PDFs are preserved as historical references. Phase 2.2 updates the active hosting decisions in this Markdown plan to Cloudflare Pages. See [progress](progress.md) for actual status and [design guidelines](design-guidelines.md) for the visual and interaction restrictions.
 
+## Phase 6 interactive study modes
+
+Use the ten editor formats in owner-only, resumable sessions. Offer flashcards, quiz, matching, active recall, mixed quick review, exam simulation and retry from session results. Grade answers deterministically, keep self-ratings separate, and show compatibility before starting. Study controls expose stable identifiers for Phase 6.1. Adaptive scheduling and spaced repetition belong to Phase 7.
+
 ## Phase 5 personal library and reviewer editor
 
 Authenticated users organize reviewers into folders and edit ordered sections and questions. The existing bookmark flag supports a personal question bookmark index. The dashboard shows saved reviewer totals, folders and recent edits. Study sessions, scheduling, imports and AI remain later work.
@@ -267,7 +271,7 @@ Use one GitHub repository. Add shared package configuration only when mobile reu
 
 ## Development roadmap (PDF page 10)
 
-The table preserves the source plan’s numbering. The current implementation request labels the Supabase foundation Phase 3 and defers the personal library work.
+The table retains the source roadmap’s numbering and includes the planned Phase 6.1 addition. The implementation phases are tracked above, including the Supabase foundation in Phase 3 and the personal library in Phase 5.
 
 | Phase | Deliverables |
 | --- | --- |
@@ -278,6 +282,7 @@ The table preserves the source plan’s numbering. The current implementation re
 | 4. Interactive learning | Flashcards, quizzes, matching, recall, quick review, exam simulation, results, mistakes |
 | 5. Smart learning | Answer history, mastery, spaced repetition, adaptive selection, recommendations |
 | 6. Learning experience | Purposeful animations, optional sounds, achievements, personal bests, analytics, dark mode, focus mode |
+| 6.1. User Onboarding and Interactive Tutorials | Optional first-use guidance, action-based walkthroughs, saved tutorial progress, and Help & Tutorials |
 | 7. AI and imports | TXT/CSV, PDF/DOCX extraction, secure AI functions, validation, preview, quota handling |
 | 8. Study planner | Exam calendar, associated reviewers, flexible schedules, progress, optional reminders |
 | 9. Mobile application | Expo setup, authentication, library/study modes, shared logic, offline storage, synchronization, Android APK |
@@ -286,6 +291,17 @@ The table preserves the source plan’s numbering. The current implementation re
 Release milestones: v0.1 infrastructure and authentication; v0.2 library/editor; v0.3 interactive study modes (MVP); v0.4 smart learning; v0.5 analytics/experience; v0.6 AI/imports; v0.7 planner; v0.8 Android; v0.9 offline/sync; v1.0 stable release.
 
 The MVP must be usable without AI, offline mode, or mobile. Release in small increments and verify each feature before adding dependencies. Completing the current initialization task does not complete v0.1.
+
+### Phase 6.1 — User Onboarding and Interactive Tutorials
+
+On the first visit to the workspace, offer one useful starting point: creating a reviewer. Let the user start the guide, go straight to their library, or return later. Introduce other walkthroughs when the user first opens the corresponding feature.
+
+- **Guided reviewer creation.** Highlight Create reviewer, let the user name their own reviewer and add a question and answer, then show where to preview it. Advance each step when the user performs the action. Wait for save confirmation before marking the guide complete.
+- **Study-mode tutorials.** Give each available mode a short first-use walkthrough. For example, in flashcards, invite the user to recall an answer, reveal it, and choose a rating. Offer the guide at the point of use and let the user continue directly into focused study.
+- **Progress and controls.** Offer Skip and Resume later throughout. Persist completion and the last unfinished step per account across sessions. A skipped guide stays available on demand. Provide a **Help & Tutorials** section where users can find guides by feature, resume an unfinished guide, or replay a completed one.
+- **Future phases.** Each phase that introduces user-facing functionality must include a contextual walkthrough for its first meaningful action and a corresponding Help & Tutorials entry. Verify the guide alongside the feature, including skipping, resuming and replaying it.
+
+Use the approved cat guides, spotlights and contextual tooltips according to the [tutorial design guidelines](design-guidelines.md#tutorial-guides-and-spotlights).
 
 ## Initial setup from the source (PDF page 11)
 

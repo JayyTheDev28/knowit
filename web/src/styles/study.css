@@ -1,0 +1,41 @@
+.practice-home,.practice-setup,.practice-focus,.practice-results,.practice-question,.practice-inputs {display:grid;gap:1rem;min-width:0}
+.practice-home {max-width:56rem}
+.practice-home>.field {max-width:32rem}
+.practice-setup>fieldset,.practice-sections {border-top:1px solid var(--line);padding-block:1rem;min-width:0}
+.practice-setup legend,.study-history h2,.practice-results h2 {font-weight:650;font-size:1.15rem}
+.practice-columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+.practice-sections,.practice-choices {display:flex;flex-wrap:wrap;gap:.65rem 1rem}
+.practice-sections {margin-top:1rem}
+.practice-home p,.study-history small,.practice-focus header p,.practice-results header p {color:var(--muted)}
+.study-history {padding-block:1.5rem}
+.practice-focus h1,.practice-results h1 {font-size:clamp(1.5rem,4vw,2.2rem);font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.practice-question h2 {font-size:clamp(1.25rem,3vw,1.65rem);font-weight:650;line-height:1.3}
+.practice-progress {height:.4rem;background:var(--primary-soft);border-radius:.4rem;overflow:hidden}
+.practice-progress span {height:100%;background:var(--primary)}
+.practice-sheet {border:1px solid var(--line);border-radius:1rem;padding:clamp(1rem,4vw,2rem);background:var(--panel);box-shadow:0 5px 0 var(--primary-soft)}
+.practice-question {overflow-wrap:anywhere}
+.practice-question p,.practice-results article p {white-space:pre-wrap}
+.practice-question .btn,.practice-setup>.btn {justify-self:start}
+.practice-choices .btn[aria-pressed=true] {border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
+.practice-inputs select:valid:focus,.practice-choices .btn:active {outline-color:var(--primary)}
+.practice-question details summary,.practice-results summary {cursor:pointer;color:var(--primary);padding-block:.5rem}
+.practice-sequence li {display:flex;align-items:center;gap:.5rem;border-bottom:1px solid var(--line)}
+.practice-sequence li span {flex:1}
+.study-card-face {padding:1.5rem;min-height:9rem;display:grid;align-content:center;border-radius:.7rem;background:var(--primary-soft)}
+.practice-results header {display:flex;align-items:center;justify-content:space-between;gap:1.5rem}
+.focus-layout .practice-results header .mascot {display:block}
+.practice-results dl {display:flex;flex-wrap:wrap;gap:1rem 2rem;padding-block:1rem;border-block:1px solid var(--line)}
+.practice-results dd {font-size:1.5rem;font-weight:650}
+.practice-results article {border-bottom:1px solid var(--line);padding-block:.6rem;overflow-wrap:anywhere}
+.practice-results h3 {font-weight:650}
+@media(max-width:36rem){.practice-columns{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){
+  :root:not([data-motion=reduced]) .practice-sheet {animation:practice-turn var(--motion-page) var(--ease-soft)}
+  .practice-sheet[data-direction=back] {--practice-travel:-10px}
+}
+@keyframes practice-turn {from{transform:translateX(var(--practice-travel,10px));opacity:.85}}
+
+
+@media(prefers-reduced-motion:no-preference){
+  :root:not([data-motion=reduced]) .practice-choices .btn[aria-pressed=true] {animation:selection-pop var(--motion-hover) var(--ease-soft)}
+}

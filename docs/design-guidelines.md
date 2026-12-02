@@ -17,6 +17,13 @@ Source: [Knowit_Design_Guidelines.pdf](Knowit_Design_Guidelines.pdf), working re
 - Give the two-cat logo its own space. Assign each decorative cat to a distinct surface and leave clearance for its full tilt, hop and pointer travel. Check the whole silhouette against panel edges and nearby controls. When space narrows, change the perch alignment or omit an occasional visitor. A stack of notifications shares one mascot.
 - The earlier phase examples below document how the foundation developed. These standards govern current screen composition, typography, permitted atmosphere, and transitions. The restrictions on fabricated content continue to apply.
 
+## Tutorial guides and spotlights
+
+- Teach one action per step. Name the control using its visible label and give a short instruction, such as “Choose **Add question**.” Show the next instruction when the action succeeds. Keep validation messages visible so the learner can correct an error in place.
+- Highlight one target with a clear outline and a light surrounding scrim. Keep the target operable and its focus ring visible. Anchor the contextual tooltip beside the target on wide screens. On phones or at high zoom, move the instruction into the page flow when a floating panel would cover the target, keyboard, or navigation.
+- Make instructions available to keyboard, touch and screen-reader users. Associate the instruction with its target, announce step changes concisely, and offer visible skip and resume controls. Keep focus in a predictable order and return it to the relevant control when the guide closes. Verify contrast in both themes and test at phone, tablet and desktop widths.
+- Use one of the 12 approved cat poses as the guide. Reserve space beside the instruction for a brief whole-image greeting or reaction using the existing motion tokens. Keep the logo, target and controls clear throughout the movement. Use a still pose in focused study and under either reduced-motion setting, and pause decoration in hidden tabs. The text must communicate the complete instruction on its own.
+
 ## Visual patterns to avoid
 
 The earlier design reference contains 20 restrictions:

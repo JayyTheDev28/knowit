@@ -10,7 +10,7 @@ import { useAuth } from '../auth/auth-context'
 
 const subjects: { title: string; icon: IconName; heading: string; description: string }[] = [
   { title: 'Collect', icon: 'library', heading: 'Keep a subject together.', description: 'Keep your notes, questions and explanations together in a reviewer. Use folders to organize the subjects you study.' },
-  { title: 'Practice', icon: 'layers', heading: 'See what comes back to you.', description: 'Try the sample recall card here. Flashcards, quizzes and practice sessions using your own material are planned.' },
+  { title: 'Practice', icon: 'layers', heading: 'See what comes back to you.', description: 'Try the sample recall card here, then practice your own material with flashcards, quizzes or a mixed session.' },
   { title: 'Revisit', icon: 'planner', heading: 'Return when you’re ready.', description: 'The planned study planner will help you choose what to revisit. You can already explore the layout in your workspace.' },
 ]
 

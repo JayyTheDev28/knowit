@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { createServer, preview } from 'vite'
+import { verifyStudy } from './study-workflow.mjs'
 import { verifyLibrary } from './library-workflow.mjs'
 import { authFixture } from './fixtures/auth-mock.mjs'
 
@@ -661,6 +662,8 @@ try {
   appOrigin = 'http://127.0.0.1:5174'
   await verifyAuth()
   await verifyLibrary({goto,press,click,enter,evaluate,waitFor,reviewScreen,login,auth})
+  await verifyStudy({goto,press,click,enter,evaluate,waitFor,reviewScreen,command,auth})
+  pass("Study selection, response retry, persisted resume, ratings, skips, results and mistake review.")
   pass("Personal library workflow, persisted editor, failed-save retry, folder and reviewer actions.")
   await evaluate("localStorage.setItem('knowit-theme', 'light')")
 

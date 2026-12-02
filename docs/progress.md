@@ -1,8 +1,20 @@
 # Knowit development progress
 
-Updated: 2026-11-30 (Asia/Shanghai).
+Updated: 2026-12-02 (Asia/Shanghai).
 
 ## Current scope
+
+### Phase 6 interactive study modes
+
+The owner reports that Phase 5 was deployed and manually tested. Phase 6 adds local session selection, focused practice, resumable responses and completion results. The dashboard links to recent completed sessions. All ten editor formats are supported; setup identifies excluded material, including standalone reading notes. Exams defer feedback until completion. Flashcard ratings, skips and automatically graded answers have separate result counts.
+
+Unsubmitted responses survive navigation between questions in the open session. Recorded responses survive refresh and session exit. The summary preserves the original question text and order. Retrying mistakes or restarting creates a fresh session against available reviewer material. Adaptive scheduling, offline draft sync and Phase 6.1 tutorials remain future work.
+
+**Local verification.** ESLint, TypeScript, the production build, 17 existing unit tests, seven disposable PostgreSQL suites and the full Chromium regression suite passed. Study tests exercised all ten formats, duplicate submissions, lost-response retry, refresh, unfinished-session exit, bookmark updates, section filtering, exam feedback, results and mistake retry. Database fixtures verified suspension, maintenance and owner-only access including an MFA-authorized administrator. Reviewed 24 screenshots of setup, feedback, flashcard and results screens in light and dark themes at 375, 768 and 1280 px. The production build retains Vite?s bundle-size advisory.
+
+**Changed files.** Study setup, question controls, persistence and results live in `web/src/study/{StudySetup,StudyQuestion,SessionView}.tsx` and `web/src/study/session.ts`. Integration touches `web/src/pages/{StudyPage,StudySessionPage,DashboardPage,LandingPage,FeatureShellPage}.tsx`, `web/src/styles/study.css`, `web/src/main.tsx` and `web/src/lib/database.types.ts`. Database work lives in the new study migration and `supabase/tests/study_sessions.sql`. Chromium coverage uses `web/tests/browser.mjs`, `web/tests/study-workflow.mjs` and the library/study fixtures. README, plan, database and progress documentation describe the phase.
+
+**Rollout.** The additive study migration was tested locally. Hosted application and verification require approval. Phase 6 has not been committed, pushed or deployed by this task.
 
 ### Phase 5 personal library and reviewer editor
 

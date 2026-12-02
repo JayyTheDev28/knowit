@@ -1,14 +1,16 @@
-﻿// Browser-only PostgREST fixture. The SQL suite independently runs the real RPCs and RLS.
+// Browser-only PostgREST fixture. The SQL suite independently runs the real RPCs and RLS.
+import { studyRequest } from './study-mock.mjs'
 import { randomUUID } from 'node:crypto'
 
 export function libraryFixture() {
   const owners=new Map()
   return ({account,available,path,method,data,url,res,send,issue,controls})=>{
     const resource=path.replace('/rest/v1/','')
-    if(!['reviewers','folders','questions','rpc/reviewer_document','rpc/save_reviewer_document'].includes(resource))return false
+    if(!['study_sessions','rpc/start_study','rpc/record_study_response','reviewers','folders','questions','rpc/reviewer_document','rpc/save_reviewer_document'].includes(resource))return false
     if(!available || account.status!=='active'){issue(res,'unavailable',403);return true}
-    if(!owners.has(account.id))owners.set(account.id,{folders:new Map(),docs:new Map(),keys:new Map()})
-    const {folders,docs,keys}=owners.get(account.id)
+    if(!owners.has(account.id))owners.set(account.id,{sessions:new Map(),folders:new Map(),docs:new Map(),keys:new Map()})
+    const {folders,docs,keys,sessions}=owners.get(account.id)
+    if(studyRequest({sessions,docs,resource,data,method,url,send,res,issue,controls}))return true
     const stamp=new Date().toISOString()
     const id=url.searchParams.get('id')?.slice(3)
     const table=resource==='folders'?folders:docs
