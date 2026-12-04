@@ -1,3 +1,4 @@
+import { TutorialSurface } from '../tutorials/TutorialSurface'
 import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { BrandLogo } from '../components/BrandLogo'
@@ -61,7 +62,7 @@ export default function AppLayout() {
           <MobileNavigation key={location.pathname} />
         </div>
       </header>
-      <main id="main-content" tabIndex={-1} className="container-width py-8 sm:py-10"><WorkspaceAnnouncements /><div className="workspace-page route-enter" key={location.pathname}><Outlet /></div></main>
+      <main id="main-content" tabIndex={-1} className="container-width py-8 sm:py-10"><WorkspaceAnnouncements /><div className="workspace-page route-enter" key={location.pathname}><TutorialSurface /><Outlet /></div></main>
     </div>
   </div>
 }

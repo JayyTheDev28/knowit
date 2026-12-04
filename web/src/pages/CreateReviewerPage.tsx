@@ -1,3 +1,4 @@
+import { tutorialAction } from '../tutorials/guides'
 import { useCallback, useEffect, useState } from 'react'
 import { useBlocker, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useResource, folders, documentById, persist, message, type Folder } from '../library/data'
@@ -29,7 +30,7 @@ function NewReviewer({groups}:{groups:Folder[]}) {
   return <><form className="editor-pane editor-fields" onSubmit={async e=>{
     e.preventDefault();if(busy || !draft.title.trim())return
     setBusy(true);setError('')
-    try{const result=await persist(draft,key);setDestination('/app/reviewers/'+result.id)}
+    try{const result=await persist(draft,key);tutorialAction('reviewer-created');setDestination('/app/reviewers/'+result.id)}
     catch(err){setError(message(err));setBusy(false)}
   }}><Input label="Reviewer title" disabled={busy} required maxLength={200} value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})}/>
     <Textarea label="Description" disabled={busy} value={draft.description} onChange={e=>setDraft({...draft,description:e.target.value})}/>

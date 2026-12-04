@@ -1,3 +1,4 @@
+import { TutorialSurface } from '../tutorials/TutorialSurface'
 import { useEffect, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import { SectionNavigation } from '../components/SectionNavigation'
@@ -68,7 +69,7 @@ export function AdminLayout() {
           ]} />
         </div>
       </header>
-      <main id="main-content" tabIndex={-1} className="admin-main"><div key={location.pathname} className="route-enter"><Outlet /></div></main>
+      <main id="main-content" tabIndex={-1} className="admin-main"><div key={location.pathname} className="route-enter"><TutorialSurface /><Outlet /></div></main>
     </div>
   </div>
 }

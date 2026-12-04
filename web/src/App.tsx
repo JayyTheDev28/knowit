@@ -1,3 +1,5 @@
+import { TutorialProvider } from './tutorials/TutorialProvider'
+import { HelpPage } from './tutorials/HelpPage'
 import { Route, Routes } from 'react-router'
 import { RouteEffects } from './components/RouteEffects'
 import { ClickFeedback } from './components/ClickFeedback'
@@ -30,7 +32,7 @@ import { AdminSettingsPage } from './admin/AdminSettingsPage'
 export default function App() {
   return (
     <>
-      <Routes>
+      <TutorialProvider><Routes>
         <Route element={<PublicLayout />}>
           <Route path="/" element={<LandingPage />} />
           <Route element={<GuestOnly />}>
@@ -71,6 +73,7 @@ export default function App() {
           <Route path="bookmarks" element={<BookmarksPage />} />
           <Route path="progress" element={<FeatureShellPage feature="progress" />} />
           <Route path="achievements" element={<FeatureShellPage feature="achievements" />} />
+          <Route path="help" element={<HelpPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
@@ -78,7 +81,7 @@ export default function App() {
           <Route path="/app/study/session" element={<StudySessionPage />} />
         </Route>
         </Route>
-      </Routes>
+      </Routes></TutorialProvider>
       <RouteEffects />
       <ClickFeedback />
     </>

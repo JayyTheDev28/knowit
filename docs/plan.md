@@ -294,6 +294,8 @@ The MVP must be usable without AI, offline mode, or mobile. Release in small inc
 
 ### Phase 6.1 — User Onboarding and Interactive Tutorials
 
+The local implementation and guide registration procedure are documented in [Help & Tutorials](tutorials.md). The introductory sequence can be followed in separate visits.
+
 On the first visit to the workspace, offer one useful starting point: creating a reviewer. Let the user start the guide, go straight to their library, or return later. Introduce other walkthroughs when the user first opens the corresponding feature.
 
 - **Guided reviewer creation.** Highlight Create reviewer, let the user name their own reviewer and add a question and answer, then show where to preview it. Advance each step when the user performs the action. Wait for save confirmation before marking the guide complete.

@@ -1,3 +1,5 @@
+import { TutorialHint } from '../tutorials/TutorialSurface'
+import { tutorialAction } from '../tutorials/guides'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { db, documentById, library, message, persist, useResource, type Summary } from '../library/data'
@@ -42,7 +44,7 @@ export default function LibraryPage() {
         const result=await query.select('id').single()
         if(result.error)throw result.error
         if(action==='Delete folder')setParams({})
-        if(action==='New folder')setParams({folder:result.data.id})
+        if(action==='New folder'){setParams({folder:result.data.id});tutorialAction('folder-created')}
         refresh()
       }
       setDialog(null);notify(action==='Duplicate reviewer'?'Reviewer duplicated.':'Library updated.')
@@ -58,8 +60,8 @@ export default function LibraryPage() {
     {error?<ErrorState description={error} onRetry={refresh}/>:!data?<LoadingState/>:<>
     <div className="folder-strip"><Select label="Browse folder" value={folder} onChange={e=>setParams(e.target.value==='all'?{}:{folder:e.target.value})}>
       <option value="all">All folders</option><option value="none">Unfiled</option>{data.groups.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</Select>
-      <Button variant="secondary" onClick={()=>open('New folder')}>New folder</Button>{group && <Dropdown label="Folder actions" items={(['Rename folder','Delete folder'] as const).map(action=>({label:action,onSelect:()=>open(action)}))}/>}</div>
-    <div className="library-filter"><Input type="search" label="Search library" placeholder="Title, description or tag" value={search} onChange={e=>setSearch(e.target.value)}/>
+      <TutorialHint id="folders"/><Button id="new-folder" variant="secondary" onClick={()=>open('New folder')}>New folder</Button>{group && <Dropdown label="Folder actions" items={(['Rename folder','Delete folder'] as const).map(action=>({label:action,onSelect:()=>open(action)}))}/>}</div>
+    <div className="library-filter"><Input type="search" label="Search library" placeholder="Title, description or tag" value={search} onChange={e=>{setSearch(e.target.value);if(e.target.value.trim())tutorialAction('library-search')}}/>
       <Select label="Show" value={filter} onChange={e=>setFilter(e.target.value)}><option value="active">Active</option><option value="favorites">Favorites</option><option value="archived">Archived</option><option value="all">Everything</option></Select>
       <Select label="Sort by" value={sort} onChange={e=>setSort(e.target.value)}><option value="updated_at">Last modified</option><option value="created_at">Newest created</option><option value="title">Title A–Z</option></Select>
       <Select label="View" value={view} onChange={e=>setView(e.target.value)}><option value="grid">Grid</option><option value="list">List</option></Select></div>

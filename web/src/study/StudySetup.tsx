@@ -1,3 +1,5 @@
+import { TutorialHint } from '../tutorials/TutorialSurface'
+import { tutorialAction } from '../tutorials/guides'
 import { useCallback, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { documentById, message, useResource } from '../library/data'
@@ -38,11 +40,11 @@ function Selection({doc}:{doc:Material}){
     const options={sections,order,format,bookmarks,threshold:Number(threshold)}
     const signature=JSON.stringify([mode,options,count,eligible.map(q=>q.id)])
     if(request.current?.signature!==signature)request.current={signature,key:crypto.randomUUID(),queue:(order==='random'?shuffled(eligible):eligible).slice(0,count).map(q=>q.id)}
-    try{navigate(sessionURL(await start(doc.id!,mode,request.current.queue,options,request.current.key)))}
+    try{const id=await start(doc.id!,mode,request.current.queue,options,request.current.key);tutorialAction('start-'+mode);navigate(sessionURL(id))}
     catch(e){setError(message(e))}finally{lock.current=false;setBusy(false)}
   }
   return <form className="practice-setup" onSubmit={e=>{e.preventDefault();void begin()}}>
-    <fieldset disabled={busy}><legend>Session options</legend>
+    <fieldset disabled={busy}><legend>Session options <TutorialHint id={'mode-'+mode}/></legend>
     <div className="practice-columns"><Select id="study-mode" label="Study mode" value={mode} onChange={e=>setMode(e.target.value as Mode)}>
       {Object.entries(modes).filter(([k])=>k!=='mistake_review').map(([key,label])=><option key={key} value={key} disabled={!pool.some(q=>!exclusion(q,key as Mode))}>{label}{!pool.some(q=>!exclusion(q,key as Mode))?' — no compatible questions':''}</option>)}
       <option disabled>Mistake review — available from session results</option><option disabled>Adaptive learning — planned for Phase 7</option></Select>

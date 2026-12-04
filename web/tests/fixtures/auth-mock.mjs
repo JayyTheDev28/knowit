@@ -36,7 +36,7 @@ export function authFixture() {
     access_token: [encode({ alg: 'HS256', typ: 'JWT' }), encode({ sub: account.id, aal, session_id: account.id, exp: Math.floor(Date.now() / 1000) + 3600 }), 'mock'].join('.'),
     refresh_token: 'mock-refresh-' + account.id, expires_in: 3600, token_type: 'bearer', user: user(account),
   })
-  const profile = account => ({ id: account.id, display_name: account.name, preferences: {}, created_at: '2026-11-28T00:00:00Z', updated_at: '2026-11-28T00:00:00Z' })
+  const profile = account => ({ id: account.id, display_name: account.name, preferences: account.preferences ?? {}, created_at: '2026-11-28T00:00:00Z', updated_at: account.updated ?? '2026-11-28T00:00:00Z' })
   const send = (res, data, status = 200) => {
     res.statusCode = status
     res.setHeader('Content-Type', 'application/json')
@@ -186,7 +186,16 @@ export function authFixture() {
           if (url.searchParams.get('id') !== 'eq.' + account.id || account.status !== 'active') {
             return method === 'PATCH' ? issue(res, '42501', 403) : send(res, [])
           }
-          if (method === 'PATCH') { account.name = data.display_name; return send(res, { id: account.id }) }
+          if (method === 'PATCH') {
+            if (data.preferences) {
+              if (url.searchParams.get('updated_at') !== 'eq.' + profile(account).updated_at) return send(res, [])
+              account.preferences = data.preferences
+              account.updated = new Date().toISOString()
+              return send(res, [{ id: account.id }])
+            }
+            account.name = data.display_name
+            return send(res, { id: account.id })
+          }
           return send(res, [profile(account)])
         }
         return issue(res, 'unknown_fixture_route', 404)

@@ -6,6 +6,7 @@ import { mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { createServer, preview } from 'vite'
 import { verifyStudy } from './study-workflow.mjs'
+import { verifyTutorials } from './tutorial-workflow.mjs'
 import { verifyLibrary } from './library-workflow.mjs'
 import { authFixture } from './fixtures/auth-mock.mjs'
 
@@ -40,8 +41,8 @@ async function evaluate(expression) {
   assert.equal(result.exceptionDetails, undefined, JSON.stringify(result.exceptionDetails))
   return result.result.value
 }
-async function waitFor(expression) {
-  for (let i = 0; i < 200; i++) {
+async function waitFor(expression, attempts=200) {
+  for (let i = 0; i < attempts; i++) {
     try {
       if (await evaluate(`Boolean(${expression})`)) return
     } catch (error) {
@@ -57,7 +58,7 @@ async function waitFor(expression) {
 async function goto(path, heading, origin = appOrigin, expectedPath = path.split(/[?#]/)[0]) {
   const navigation = await command('Page.navigate', { url: origin + path })
   assert.equal(navigation.errorText, undefined)
-  await waitFor(`location.pathname === ${JSON.stringify(expectedPath)} && document.querySelector('h1')?.textContent === ${JSON.stringify(heading)}`)
+  await waitFor(`location.pathname === ${JSON.stringify(expectedPath)} && document.querySelector('h1')?.textContent === ${JSON.stringify(heading)}`, 1000)
 }
 async function key(key, code = key, modifiers = 0) {
   const codes = { Tab: 9, Enter: 13, Escape: 27, ArrowDown: 40, ArrowUp: 38, Home: 36, End: 35, ' ': 32 }
@@ -186,6 +187,19 @@ async function verifyAdmin() {
   const submit = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).requestSubmit()`)
 
   await text('.admin-metrics dd', '26')
+  await press('Show me')
+  await waitFor("document.querySelector('.tutorial-copy h2')?.textContent==='Explore administration'")
+  const beforeTour=auth.requests.length
+  for(const path of ['users','announcements','resources','activity','settings']){
+    await press('Next step')
+    await click('.tutorial-controls a')
+    await waitFor(`location.pathname==='/admin/${path}' && !!document.querySelector('.tutorial-target')`)
+  }
+  await press('Finish guide')
+  await press('Done')
+  const reads=['account_access','workspace_available','admin_overview','admin_users','admin_resources']
+  assert.deepEqual(auth.requests.slice(beforeTour).filter(r=>r.method!=='GET' && r.path!=='/rest/v1/profiles' && !reads.some(name=>r.path==='/rest/v1/rpc/'+name)),[])
+  await goto('/admin','Overview')
   await click('.scene-ledger .motion-toggle')
   await waitFor("getComputedStyle(document.querySelector('.scene-drift')).animationName === 'none'")
   await click('.scene-ledger .motion-toggle')
@@ -346,6 +360,7 @@ async function verifyAuth() {
   await goto('/auth/callback?token_hash=confirmation&type=email', 'Continue to Knowit')
   await press('Confirm email')
   await waitFor("location.pathname === '/app' && !!document.querySelector('.sidebar')")
+  await waitFor("document.querySelector('.tutorial-invite')?.textContent.includes('Welcome to Knowit')")
   await press('Sign out')
   await waitFor("location.pathname === '/'")
 
@@ -661,6 +676,7 @@ try {
   assert.equal(await evaluate('document.querySelector(".sidebar")'), null)
   appOrigin = 'http://127.0.0.1:5174'
   await verifyAuth()
+  await verifyTutorials({goto,press,click,enter,evaluate,waitFor,reviewScreen,auth,command})
   await verifyLibrary({goto,press,click,enter,evaluate,waitFor,reviewScreen,login,auth})
   await verifyStudy({goto,press,click,enter,evaluate,waitFor,reviewScreen,command,auth})
   pass("Study selection, response retry, persisted resume, ratings, skips, results and mistake review.")

@@ -1,0 +1,28 @@
+.tutorial-invite,.tutorial-panel { background:var(--panel); color:var(--ink); border-inline-start:3px solid var(--primary); border-radius:var(--radius-md); margin-block:0 1rem; padding:.65rem 1rem }
+.tutorial-invite,.tutorial-controls { display:flex; gap:.7rem; align-items:center; flex-wrap:wrap }
+.tutorial-invite span { margin-inline-end:auto }
+.tutorial-panel { display:grid; grid-template-columns:4.75rem minmax(0,1fr); align-items:start; gap:.8rem; max-width:44rem; padding:1rem; box-shadow:var(--paper-shadow) }
+.tutorial-copy { animation:guide-enter .22s ease-out }
+.tutorial-panel h2,.tutorial-library h2 {font-size:1.13rem; font-weight:650}
+.tutorial-panel p {margin:.3rem 0 .7rem}
+.tutorial-panel small,.tutorial-library small {color:var(--muted);font-size:.81rem}
+.tutorial-controls button:not(.btn),.tutorial-controls a,.tutorial-invite button,.tutorial-library li button,.tutorial-hint {color:var(--primary);text-decoration:underline;text-underline-offset:.18em;min-height:2rem}
+.tutorial-hint {border:1px solid var(--control-border);border-radius:50%;min-height:1.65rem;width:1.65rem;font-weight:bold;text-decoration:none;flex-shrink:0}
+.tutorial-target {outline:2px solid var(--primary);outline-offset:4px;scroll-margin-block:5rem;box-shadow:0 0 0 6px var(--primary-soft)}
+.tutorial-target:focus-visible {outline:3px double var(--focus-color)}
+.tutorial-library {max-width:48rem}
+.tutorial-library section {border-top:1px solid var(--line);padding:1rem 0}
+.tutorial-library p {margin:.4rem 0 .75rem}
+.tutorial-library li {display:flex;justify-content:space-between;align-items:center;gap:1rem;border-bottom:1px solid var(--line);padding:.55rem 0}
+.tutorial-library small {display:block}
+@media (min-width:1180px) {
+  :is(.workspace-page,.admin-main .route-enter):has(> .tutorial-slot) {position:relative;padding-inline-end:19rem;min-height:18rem}
+  :is(.workspace-page,.admin-main .route-enter) > .tutorial-slot {position:absolute;inset:0 0 0 auto;width:18rem}
+  :is(.workspace-page,.admin-main .route-enter) > .tutorial-slot .tutorial-panel {position:sticky;top:1rem;margin-top:min(var(--guide-offset),max(0px,100vh - 23rem));grid-template-columns:1fr;gap:.4rem}
+}
+:root[data-tab-hidden] .tutorial-copy {animation-play-state:paused}
+@keyframes guide-enter {from{opacity:.75;transform:translateY(4px)}}
+@media (max-width:580px){.tutorial-panel {grid-template-columns:2.75rem minmax(0,1fr);padding:.8rem}.tutorial-companion .mascot {--mascot-mobile-width:40px!important}}
+@media(prefers-reduced-motion:reduce){.tutorial-copy{animation:none}}
+[data-motion=reduced] .tutorial-copy,.focus-layout .tutorial-copy {animation:none}
+

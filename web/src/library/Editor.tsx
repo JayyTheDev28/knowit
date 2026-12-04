@@ -1,3 +1,5 @@
+import { TutorialHint } from '../tutorials/TutorialSurface'
+import { tutorialAction } from '../tutorials/guides'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useBlocker, useSearchParams } from 'react-router'
 import { PageHeading } from '../components/PageHeading'
@@ -50,6 +52,14 @@ export function Editor({initial,groups}:{initial:Material;groups:Folder[]}) {
         snapshot.questions.forEach((q,i)=>aliases.current.set(q.id,saved.questions[i].id))
         version.current=saved.version
         pending.current=null
+        if(snapshot.sections.some(s=>!baseline.sections.some(old=>old.id===s.id)))tutorialAction('section-saved')
+        for(const q of snapshot.questions){
+          const previous=baseline.questions.find(row=>row.id===q.id)
+          if(!previous || previous.prompt!==q.prompt || previous.answer!==q.answer || previous.properties!==q.properties){
+            tutorialAction('entry-'+(q.properties.kind==='study_note'?'study_note':q.format))
+            if(q.properties.kind!=='study_note')tutorialAction('question-saved')
+          }
+        }
         setBaseline(snapshot)
       } catch(e){
         // A PostgreSQL error confirms rollback. A transport error leaves the outcome unknown.
@@ -59,7 +69,7 @@ export function Editor({initial,groups}:{initial:Material;groups:Folder[]}) {
       finally {flight.current=false;setBusy(false)}
     },700)
     return ()=>clearTimeout(timer)
-  },[draft,dirty,problem,busy,error])
+  },[draft,baseline,dirty,problem,busy,error])
   const questions=draft.questions.filter(q=>q.section_id===section)
   const question=questions.find(q=>q.id===selected) ?? questions[0]
   const topic=draft.sections.find(s=>s.id===section)
@@ -85,7 +95,7 @@ export function Editor({initial,groups}:{initial:Material;groups:Folder[]}) {
   return <div className="library-work">
     <Link className="text-link" to="/app/library">My library</Link>
     <PageHeading title={draft.title || 'Untitled reviewer'} description="Reviewer editor"/>
-    <div className="material-tools"><nav aria-label="Editor view">{(['info','content','preview'] as const).map(m=><Button key={m} variant={mode===m?'secondary':'ghost'} aria-pressed={mode===m} onClick={()=>setMode(m)}>{{info:'Details',content:'Sections & questions',preview:'Preview'}[m]}</Button>)}</nav>
+    <div className="material-tools"><nav aria-label="Editor view">{(['info','content','preview'] as const).map(m=><Button id={'editor-'+m} key={m} variant={mode===m?'secondary':'ghost'} aria-pressed={mode===m} onClick={()=>{setMode(m);if(m==='preview')tutorialAction('preview-open')}}>{{info:'Details',content:'Sections & questions',preview:'Preview'}[m]}</Button>)}</nav>
     <span className="save-status" role="status">{busy?'Saving…':error?'Save failed':dirty?'Unsaved changes':'Saved'}</span></div>
     {error && <div role="alert">{error} <Button variant="secondary" onClick={()=>setError('')}>Retry save</Button> <Button variant="ghost" onClick={()=>window.location.reload()}>Reopen saved version</Button></div>}
     {dirty && problem && <p className="field-hint">{problem}</p>}
@@ -102,7 +112,7 @@ export function Editor({initial,groups}:{initial:Material;groups:Folder[]}) {
       {mode==='preview'?<><h2>{topic?.title ?? 'Unsectioned'}</h2>{questions.length?questions.map(q=><QuestionPreview key={q.id} q={q}/>):<p>This section has no questions yet.</p>}</>:<>
       {topic && <><Input label="Section title" maxLength={200} value={topic.title} onChange={e=>setDraft({...draft,sections:draft.sections.map(s=>s.id===section?{...s,title:e.target.value}:s)})}/>
         <div className="material-actions"><Button variant="ghost" disabled={draft.sections[0]===topic} onClick={()=>reorder('sections',topic.id,-1)}>Section up</Button><Button variant="ghost" disabled={draft.sections.at(-1)===topic} onClick={()=>reorder('sections',topic.id,1)}>Section down</Button><Button variant="ghost" onClick={removeSection}>Delete section</Button></div></>}
-      <div className="material-actions"><Select label="Question format" value={format} onChange={e=>setFormat(e.target.value as EntryFormat)}>{Object.entries(entryFormats).map(([k,v])=><option key={k} value={k}>{v}</option>)}</Select><Button onClick={addQuestion}>Add question</Button></div>
+      <div className="material-actions"><Select id="entry-format" label="Question format" value={format} onChange={e=>setFormat(e.target.value as EntryFormat)}>{Object.entries(entryFormats).map(([k,v])=><option key={k} value={k}>{v}</option>)}</Select><TutorialHint id={'format-'+format}/><Button onClick={addQuestion}>Add question</Button></div>
       {question?<><Select label="Question to edit" value={question.id} onChange={e=>setSelected(e.target.value)}>{questions.map((q,i)=><option key={q.id} value={q.id}>{i+1}. {q.prompt || entryLabel(q)}</option>)}</Select>
         <div className="material-tools"><h2>{entryLabel(question)}</h2><span>{questions.indexOf(question)+1} of {questions.length}</span></div>
         <QuestionFields key={question.id} q={question} change={update}/>

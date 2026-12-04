@@ -4,11 +4,21 @@ Updated: 2026-12-02 (Asia/Shanghai).
 
 ## Current scope
 
+### Phase 6.1 onboarding and interactive tutorials
+
+Settings now links to **Help & Tutorials**. Learners can follow 25 optional guides for workspace navigation, library tasks, reviewer editing, the ten question formats, reading notes, study modes, results and account settings. An additional guide covers the MFA-protected administrative workspace. Each guide keeps its own version, status and last step in the account's profile preferences. No new database migration is required.
+
+Local checks covered the Phase 6 production build and seven disposable database suites before integration. Phase 6.1 passed lint, TypeScript, the production build and 17 unit tests. Chromium fixtures exercised the welcome invitation, navigation, genuine folder creation, failed and successful editor saves, study responses, pausing, skipping, replaying, refreshing, missing targets, account separation and reduced motion. The library guide was visually inspected at 375, 768 and 1280 pixels in both themes. The build retains Vite's bundle-size advisory.
+
+The full Chromium regression suite passed. The administrator walkthrough traversed all six destinations using an MFA-authorized fixture account. The request log contained only reads and the account's own tutorial preference updates during that walkthrough.
+
+Hosted Phase 6 rollout and hosted tutorial persistence still need verification. Screen-reader, physical-device, Safari and Firefox checks remain manual. Future feature registrations and the storage model are documented in [Help & Tutorials](tutorials.md).
+
 ### Phase 6 interactive study modes
 
 The owner reports that Phase 5 was deployed and manually tested. Phase 6 adds local session selection, focused practice, resumable responses and completion results. The dashboard links to recent completed sessions. All ten editor formats are supported; setup identifies excluded material, including standalone reading notes. Exams defer feedback until completion. Flashcard ratings, skips and automatically graded answers have separate result counts.
 
-Unsubmitted responses survive navigation between questions in the open session. Recorded responses survive refresh and session exit. The summary preserves the original question text and order. Retrying mistakes or restarting creates a fresh session against available reviewer material. Adaptive scheduling, offline draft sync and Phase 6.1 tutorials remain future work.
+Unsubmitted responses survive navigation between questions in the open session. Recorded responses survive refresh and session exit. The summary preserves the original question text and order. Retrying mistakes or restarting creates a fresh session against available reviewer material. Adaptive scheduling and offline draft sync remain future work.
 
 **Local verification.** ESLint, TypeScript, the production build, 17 existing unit tests, seven disposable PostgreSQL suites and the full Chromium regression suite passed. Study tests exercised all ten formats, duplicate submissions, lost-response retry, refresh, unfinished-session exit, bookmark updates, section filtering, exam feedback, results and mistake retry. Database fixtures verified suspension, maintenance and owner-only access including an MFA-authorized administrator. Reviewed 24 screenshots of setup, feedback, flashcard and results screens in light and dark themes at 375, 768 and 1280 px. The production build retains Vite?s bundle-size advisory.
 

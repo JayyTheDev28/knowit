@@ -1,3 +1,5 @@
+import { TutorialHint } from '../tutorials/TutorialSurface'
+import { tutorialAction } from '../tutorials/guides'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useBlocker, useNavigate } from 'react-router'
 import type { Json } from '../lib/database.types'
@@ -37,7 +39,7 @@ export function SessionView({initial}:{initial:Session}){
     if(locked.current || attempt)return
     const operation=pending ?? {id:q.id,value,kind}
     setPending(operation);locked.current=true;setBusy(true);setError('')
-    try{setSession(await record(session.id,operation.id,operation.value,operation.kind));setPending(null)}
+    try{setSession(await record(session.id,operation.id,operation.value,operation.kind));setPending(null);if(operation.kind!=='skip')tutorialAction('response-'+session.mode)}
     catch(e){setError(message(e));if(e && typeof e==='object' && 'code' in e && e.code==='P0001')setPending(null)}
     finally{locked.current=false;setBusy(false)}
   }
@@ -92,16 +94,16 @@ function Results({session}:{session:Session}){
     const kind:Mode=incorrect?'mistake_review':session.mode
     const action=incorrect?'retry':'restart'
     if(request.current?.kind!==action)request.current={kind:action,key:crypto.randomUUID()}
-    try{navigate(sessionURL(await start(reviewer,kind,(incorrect?mistakes:cards).map(c=>c.id),{...options,recallTyped:session.mode==='active_recall'||options.recallTyped===true},request.current.key)))}
+    try{navigate(sessionURL(await start(reviewer,kind,(incorrect?mistakes:cards).map(c=>c.id),{...options,recallTyped:session.mode==='active_recall'||options.recallTyped===true},request.current.key)));tutorialAction('start-'+kind)}
     catch(e){setError(message(e))}finally{lock.current=false;setBusy(false)}
   }
   return <section id="study-results" className="practice-results study-session-complete">
-    <header><div><p>{title}</p><h1>Session complete</h1><p>{modes[session.mode]} · {duration(session.started_at,session.completed_at!)} elapsed</p></div><Mascot variant="tabby-celebrating" size="small"/></header>
+    <header><div><p>{title}</p><h1>Session complete</h1><TutorialHint id="results"/><p>{modes[session.mode]} · {duration(session.started_at,session.completed_at!)} elapsed</p></div><Mascot variant="tabby-celebrating" size="small"/></header>
     <dl>{Object.entries({'Attempted':graded.length+ratings.length,'Correct':correct,'Incorrect':mistakes.length,'Skipped':entries.filter(r=>r.kind==='skip').length,'Self-assessed':ratings.length}).map(([label,n])=><div key={label}><dt>{label}</dt><dd><AnimatedCount value={n}/></dd></div>)}</dl>
     <p>{accuracy===null?'No automatically graded answers.':accuracy+'% accuracy across '+graded.length+' graded answers.'}</p>
     {session.mode==='exam_simulation' && <p>Exam score {Math.round(correct/cards.length*100)}% including skips · Passing score {options.threshold}% · {100*correct/cards.length>=options.threshold?'Passed':'Below passing score'}</p>}
     {ratings.length>0 && <p>Recall ratings · {['again','hard','good','easy'].map(r=>r+' '+ratings.filter(a=>a.rating===r).length).join(' · ')}</p>}
-    <div className="material-actions">{mistakes.length>0 && <Button disabled={busy} onClick={()=>repeat(true)}>Retry incorrect answers</Button>}<Button variant="secondary" disabled={busy} onClick={()=>repeat(false)}>Restart session</Button></div>
+    <div className="material-actions">{mistakes.length>0 && <><TutorialHint id="mode-mistake_review"/><Button id="retry-mistakes" disabled={busy} onClick={()=>repeat(true)}>Retry incorrect answers</Button></>}<Button variant="secondary" disabled={busy} onClick={()=>repeat(false)}>Restart session</Button></div>
     {error && <p role="alert">{error}</p>}
     <h2>Mistake review</h2>{mistakes.length===0?<p>No incorrect graded answers in this session.</p>:mistakes.map(q=><article key={q.id}><h3>{q.prompt}</h3><p>Your answer · {answerText(responses[q.id].value)}</p><p>Expected · {answerText(q.answer)}</p>{q.explanation && <p>{q.explanation}</p>}</article>)}
     {session.mode==='exam_simulation' && <details><summary>Review every question</summary>{cards.map(q=><p key={q.id}><strong>{q.prompt}</strong> · {answerText(q.answer)} {q.explanation}</p>)}</details>}
