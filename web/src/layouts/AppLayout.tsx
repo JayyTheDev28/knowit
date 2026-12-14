@@ -1,28 +1,52 @@
 import { TutorialSurface } from '../tutorials/TutorialSurface'
 import { useEffect, useState } from 'react'
-import { Outlet, useLocation } from 'react-router'
+import { Outlet, useLocation, useNavigate } from 'react-router'
 import { BrandLogo } from '../components/BrandLogo'
 import { Navigation } from '../components/Navigation'
 import { Icon } from '../components/Icon'
 import { SidebarBrand } from '../components/SidebarBrand'
-import { ThemeMenu } from '../components/ThemeMenu'
 import { Button, LinkButton } from '../components/ui/Button'
 import { Dialog } from '../components/ui/Dialog'
-import { SignOutButton } from '../auth/AuthUI'
+import { Dropdown } from '../components/ui/Dropdown'
+import { useToast } from '../context/toast-context'
 import { useAuth } from '../auth/auth-context'
 import { WorkspaceAnnouncements } from '../components/WorkspaceAnnouncements'
 import { AmbientStars } from '../components/AmbientStars'
+import { MotionToggle } from '../components/MotionToggle'
+import { usePointerDepth } from '../components/use-pointer-depth'
 import { Mascot } from '../components/Mascot'
 
-function AccountNavigation() {
-  const { account } = useAuth()
-  return <div className="flex flex-wrap gap-1">
-    {account?.access.role === 'admin' && <LinkButton variant="ghost" to="/admin">Administration</LinkButton>}
-    <SignOutButton />
+function ProfileAvatar({ name }: { name: string }) {
+  const words = name.split(/\s+/)
+  const initials = words.filter((_, i) => i === 0 || i === words.length - 1)
+    .map(word => Array.from(word)[0]).join('').toUpperCase()
+  return <span className="profile-avatar" aria-hidden="true">{initials}</span>
+}
+
+function AccountNavigation({ name, motion = false, onNavigate }: {
+  name: string; motion?: boolean; onNavigate?: () => void
+}) {
+  const { account, signingOut, signOut } = useAuth()
+  const notify = useToast()
+  const navigate = useNavigate()
+  return <div className="account-tools">
+    {motion && <MotionToggle showLabel/>}
+    <LinkButton variant="secondary" to="/app/help" onClick={onNavigate}><Icon name="book" size={17}/>Help & Tutorials</LinkButton>
+    {account?.access.role === 'admin' && <LinkButton variant="secondary" to="/admin" onClick={onNavigate}><Icon name="shield" size={17}/>Administration</LinkButton>}
+    <Dropdown placement="top" triggerClassName="profile-control" disabled={signingOut}
+      label={<><ProfileAvatar name={name}/><span className="profile-details">
+        <bdi title={name}>{name}</bdi><small>{signingOut ? 'Signing out…' : 'Signed in'}</small>
+      </span></>}
+      items={[
+        { label: 'Your profile', onSelect: () => { onNavigate?.(); navigate('/app/settings#profile') } },
+        { label: 'Sign out', onSelect: async () => {
+          if (!await signOut()) notify('Could not sign out. Try again.', { tone: 'error' })
+        } },
+      ]}/>
   </div>
 }
 
-function MobileNavigation() {
+function MobileNavigation({ name }: { name: string }) {
   const [open, setOpen] = useState(false)
   useEffect(() => {
     const media = matchMedia('(min-width: 64rem)')
@@ -31,17 +55,31 @@ function MobileNavigation() {
     return () => media.removeEventListener('change', change)
   }, [])
   return <>
-    <Button variant="secondary" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>Menu</Button>
+    <Button variant="secondary" className="mobile-menu-button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}><ProfileAvatar name={name}/>Menu</Button>
     <Dialog open={open} onClose={() => setOpen(false)} title="Navigation" variant="navigation">
       <Navigation onNavigate={() => setOpen(false)} />
       <LinkButton className="mt-5 w-full" to="/app/reviewers/new" onClick={() => setOpen(false)}>Create reviewer</LinkButton>
-      <div className="mt-5 border-t border-line pt-3"><ThemeMenu placement="top" /><AccountNavigation /></div>
+      <AccountNavigation name={name} onNavigate={() => setOpen(false)} />
     </Dialog>
   </>
 }
 
 export default function AppLayout() {
   const location = useLocation()
+  const { session, account } = useAuth()
+  const name = account?.profile?.display_name?.trim() || session?.user.email?.split('@')[0] || 'My account'
+  const [desktop,setDesktop]=useState(()=>matchMedia('(min-width:64rem)').matches)
+  useEffect(()=>{
+    const media=matchMedia('(min-width:64rem)')
+    const change=()=>setDesktop(media.matches)
+    media.addEventListener('change',change)
+    return ()=>media.removeEventListener('change',change)
+  },[])
+  const depth=usePointerDepth<HTMLDivElement>()
+  const creating=location.pathname==='/app/reviewers/new'
+  const editing=location.pathname.startsWith('/app/reviewers/') && !creating
+  const home=location.pathname==='/app'
+  const scenery=!home && !editing && !creating && location.pathname!=='/app/settings'
   const [compact, setCompact] = useState(false)
   return <div className="workspace-shell" data-compact={compact}>
     <a className="skip-link" href="#main-content">Skip to content</a>
@@ -51,18 +89,19 @@ export default function AppLayout() {
       <Navigation />
       <div className="sidebar-foot mt-auto" data-mascot-host>
         <Mascot variant="tabby-sleeping" size="small" placement="shelf" motion="breathe" reaction="hover" intensity="soft" />
-        <div className="border-t border-line pt-4"><ThemeMenu placement="top" /><AccountNavigation /></div>
+        <AccountNavigation name={name} motion={scenery && desktop} />
       </div>
     </aside>
-    <div className="app-content">
-      <AmbientStars still />
+    <div className="app-content" ref={depth} data-desk={editing?'write':home?'home':location.pathname.split('/').at(-1)}>
+      <AmbientStars still={editing || home} />
       <header className="app-mobile-header border-b border-line bg-panel">
-        <div className="container-width flex min-h-18 items-center justify-between gap-4 py-3">
+        <div className="container-width flex min-h-18 items-center gap-2 py-3">
           <BrandLogo size="small" />
-          <MobileNavigation key={location.pathname} />
+          {scenery && !desktop && <MotionToggle/>}
+          <MobileNavigation name={name} key={location.pathname} />
         </div>
       </header>
-      <main id="main-content" tabIndex={-1} className="container-width py-8 sm:py-10"><WorkspaceAnnouncements /><div className="workspace-page route-enter" key={location.pathname}><TutorialSurface /><Outlet /></div></main>
+      <main id="main-content" tabIndex={-1} className="container-width py-8 sm:py-10"><WorkspaceAnnouncements /><div className="workspace-page route-enter" key={location.pathname}>{!creating && <TutorialSurface />}<Outlet /></div></main>
     </div>
   </div>
 }

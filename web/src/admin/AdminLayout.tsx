@@ -6,7 +6,6 @@ import { Icon } from '../components/Icon'
 import { SidebarBrand } from '../components/SidebarBrand'
 import { AmbientStars } from '../components/AmbientStars'
 import { Mascot } from '../components/Mascot'
-import { ThemeMenu } from '../components/ThemeMenu'
 import { Button } from '../components/ui/Button'
 import { Dialog } from '../components/ui/Dialog'
 import { Dropdown } from '../components/ui/Dropdown'
@@ -62,7 +61,6 @@ export function AdminLayout() {
         <b className="admin-header-label"><Icon name="shield" />Administration</b>
         <div className="flex flex-wrap items-center gap-2">
           <MobileNavigation key={location.pathname} />
-          <ThemeMenu />
           <Dropdown label="Account" disabled={auth.signingOut} items={[
             { label: 'Personal workspace', onSelect: () => navigate('/app') },
             { label: 'Sign out', onSelect: () => { void auth.signOut().then(ok => { if (!ok) notify('Sign-out failed. Try again.', { tone: 'error' }) }) } },

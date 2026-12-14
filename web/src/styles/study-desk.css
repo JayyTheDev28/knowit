@@ -1,0 +1,157 @@
+/* Three decisions, keeping compatibility beside the start button. */
+.practice-home {max-width:none;grid-template-columns:minmax(0,1fr);gap:1.3rem}
+.study-title {display:flex;align-items:end;gap:.95rem}
+.study-title .mascot {width:3.6rem}
+.choose-reviewer h2,.session-options h2 {font-weight:650;font-size:1.15rem}
+.choose-reviewer h2 span,#study-mode legend>span,.session-options h2 span {
+  display:inline-grid;place-items:center;width:1.8rem;height:1.8rem;background:var(--primary-soft);
+  color:var(--primary);border-radius:50%;margin-right:.25rem;font-size:.94rem
+}
+.choose-reviewer .field {display:flex;gap:.6rem;align-items:center;max-width:100%;min-width:0}
+.choose-reviewer .field-label {white-space:nowrap}
+.choose-reviewer select {width:14rem;min-width:0}
+.study-shelf {position:relative;display:flex;gap:1.15rem;overflow-x:auto;padding:.95rem .5rem 1.35rem;scrollbar-width:thin}
+.study-shelf button {flex:0 0 min(12.8rem,63%);min-width:0;text-align:left;border-radius:.5rem}
+.study-shelf .cloth {padding:.7rem .8rem 3rem 1.6rem;min-height:9rem;gap:.25rem}
+.study-shelf .cloth .paper-landscape {height:3.45rem}
+.study-shelf .cloth strong {font-size:1.25rem;-webkit-line-clamp:2;line-height:1.14}
+.study-shelf button[aria-pressed=true] {outline:2px solid var(--primary);outline-offset:6px}
+.study-shelf button:focus-visible {outline:3px dashed var(--focus-color);outline-offset:6px}
+.study-shelf [aria-pressed=true] .book-cover::after {content:'';position:absolute;top:-.25rem;right:.7rem;width:1rem;height:1.9rem;
+  background:var(--binding);clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}
+.session-decisions {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(19rem,1fr);gap:1.6rem;align-items:start;min-width:0}
+.session-decisions #study-mode {min-width:0}
+.session-decisions legend {max-width:100%}
+.session-decisions .mode-tray {gap:.85rem;margin-bottom:0}
+.session-decisions .mode-option {justify-content:center;min-height:9.8rem;line-height:1.2;font-size:.95rem}
+.session-decisions .mode-art {width:min(80%,7rem)}
+.session-decisions .mode-option small {margin-top:.35rem;color:var(--muted)}
+.session-options {display:grid;gap:.75rem;min-width:0;border-left:1px solid var(--line);padding-left:1.45rem}
+.session-options .field,.practice-columns input {min-width:0}
+.session-options .practice-sections {margin:0;border:none;padding:0;max-height:10rem;overflow-y:auto;gap:.45rem .85rem;overflow-wrap:anywhere}
+.session-options .practice-sections legend {font-size:.9rem;margin-bottom:.5rem}
+.session-filters {border-block:1px dashed var(--line)}
+.session-filters[open]>* {margin-bottom:.6rem}
+.session-filters summary {cursor:pointer;padding:.55rem 0;font-weight:600;color:var(--primary);font-size:.93rem}
+.session-count {font-size:.92rem}
+.session-count p {font-size:.84rem;margin-top:.25rem}
+.session-options #study-start {min-height:3rem}
+.practice-home>.study-history {border-top:1px solid var(--line)}
+.practice-home .study-history .journal-rows {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}
+.practice-home .study-history a {height:100%}
+
+/* Session surfaces stay still until a learner acts. */
+.focus-layout main:has(.practice-focus,.practice-results) {max-width:57rem;padding-block:clamp(1rem,3.5vw,3rem)}
+.focus-layout:has(.practice-focus,.practice-results) {background:linear-gradient(var(--paper),var(--surface) 62%)}
+.practice-focus,.practice-results {grid-template-columns:minmax(0,1fr);gap:.9rem}
+.practice-focus .session-caption .mode-art {width:5rem;height:3.4rem}
+.record-count {display:inline-flex;align-items:center;gap:.4rem;color:var(--muted);font-size:.9rem}
+.record-count svg {color:var(--success)}
+.practice-focus .practice-progress {height:.55rem;background:var(--line)}
+.practice-focus .practice-progress span {border-radius:.5rem}
+.practice-focus .practice-sheet {position:relative;min-width:0;isolation:isolate;
+  box-shadow:0 4px var(--paper),0 5px var(--line),0 9px var(--panel),0 10px var(--line),var(--paper-shadow);margin-bottom:.5rem}
+.practice-question,.practice-inputs {grid-template-columns:minmax(0,1fr)}
+.practice-question>small {color:var(--primary);font-weight:650}
+.practice-question h2 {font:650 clamp(1.4rem,2.25vw,1.8rem)/1.25 Georgia,serif;letter-spacing:-.02em;white-space:pre-wrap}
+.practice-question .study-card {margin:.5rem 0 1rem;position:relative}
+.practice-question .study-card::before,.practice-question .study-card::after {
+  content:'';position:absolute;inset:0;border-radius:.9rem;z-index:-1;background:var(--paper);border:1px solid var(--line);
+  box-shadow:0 4px 10px #32284a18;transform:translateY(9px) rotate(-2deg)
+}
+.practice-question .study-card::after {background:var(--panel);transform:translateY(6px) rotate(1.6deg)}
+.practice-question .study-card-face {justify-items:center;text-align:center;gap:.6rem;min-height:clamp(12rem,30vh,18rem);
+  border:1px solid var(--line);background:linear-gradient(145deg,var(--panel),var(--paper));
+  box-shadow:inset 0 4px var(--primary);overflow-wrap:anywhere}
+.practice-question .study-card-face[data-side=answer] {box-shadow:inset 0 4px var(--success)}
+.practice-question .study-card-face p {font:600 1.5rem/1.35 Georgia,serif}
+.practice-question[data-format=flashcard] #study-reveal {justify-self:center;min-width:12rem}
+.practice-question[data-format=flashcard] .material-actions {margin-top:.7rem}
+.practice-question[data-format=flashcard] .material-actions .btn {flex:1}
+.practice-focus[data-mode=flashcards] .practice-sheet {background:transparent;border:none;padding:0 1.2rem;box-shadow:none}
+.practice-focus[data-mode=flashcards] .practice-question>small {display:none}
+.practice-focus[data-mode=active_recall] .practice-sheet {border-left:5px solid var(--primary)}
+.practice-focus[data-mode=active_recall] .practice-question h2 {padding:.8rem 0}
+.practice-question .control {font-size:1rem;min-height:3.35rem}
+.practice-focus[data-mode=active_recall] .practice-inputs input {background:var(--paper);border:0;border-bottom:2px solid var(--primary);border-radius:.55rem .55rem 0 0}
+.practice-focus[data-mode=mistake_review] .practice-sheet {border-top:4px solid var(--control-border)}
+.practice-focus .practice-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin:.6rem 0}
+.practice-choices .btn {gap:.75rem;justify-content:start;justify-self:stretch;min-height:4rem;padding:.75rem;text-align:left;
+  box-shadow:0 3px var(--line);overflow-wrap:anywhere;white-space:pre-wrap}
+.practice-choices .btn::before {content:attr(data-letter);display:grid;place-items:center;flex:none;height:2rem;width:2rem;border-radius:50%;background:var(--paper);color:var(--primary)}
+.practice-choices .btn[aria-pressed=true]::before {background:var(--primary);color:var(--on-primary)}
+.practice-question[data-format=multiple_select] .practice-choices .btn::before {border-radius:.45rem}
+.practice-question [role=status],.hint-slip {padding:1rem;background:var(--paper);border-radius:.7rem;display:flow-root;overflow-wrap:anywhere}
+.practice-question [role=status] {--feedback:var(--primary);border-inline-start:4px solid var(--feedback)}
+.practice-question [role=status][data-mark=true] {--feedback:var(--success)}
+.practice-question [role=status][data-mark=false] {--feedback:var(--danger)}
+.practice-question [role=status] strong {color:var(--feedback)}
+.practice-question [role=status] p {margin-top:.4rem}
+.focus-layout .practice-question .mascot {display:block;float:right;margin-left:1rem}
+.focus-layout .practice-question:has([role=status]) .hint-slip .mascot {display:none}
+.exam-pages {display:flex;gap:.45rem;flex-wrap:wrap;max-height:7rem;overflow:auto;padding:.35rem}
+.exam-pages button {min-width:2.6rem;min-height:2.6rem;border:1px solid var(--line);background:var(--panel);border-radius:.4rem}
+.exam-pages [data-recorded=true] {box-shadow:inset 0 -4px var(--primary);background:var(--primary-soft)}
+.exam-pages button:is([aria-current],:hover) {border-color:var(--primary);color:var(--primary);font-weight:700}
+.practice-focus[data-mode=exam_simulation] .practice-sheet {box-shadow:none;border-radius:.5rem}
+.pair-instruction {color:var(--muted)}
+.match-board {display:grid;grid-template-columns:minmax(0,1fr) clamp(2rem,10vw,8rem) minmax(0,1fr);align-items:stretch}
+.match-board div {display:grid;grid-auto-rows:1fr}
+.match-board button {padding:.8rem;margin-block:.35rem;min-width:0;min-height:3.5rem;font-weight:600;overflow-wrap:anywhere;
+  border:1px solid var(--control-border);border-radius:.75rem;background:var(--subtle);transition:background var(--motion-hover),border-color var(--motion-hover)}
+.match-board button[data-linked=true] {border-color:var(--primary);background:var(--primary-soft)}
+.match-board button[aria-pressed=true] {background:var(--primary);color:var(--on-primary)}
+.match-board button:hover {border-color:var(--primary);box-shadow:0 3px var(--line)}
+.match-board svg {width:100%;height:100%;min-height:0;fill:none;stroke:var(--primary)}
+.practice-focus .practice-inputs {min-inline-size:0}
+.practice-focus #study-submit {min-width:11rem}
+.practice-focus #study-skip {color:var(--muted);padding-inline:.25rem}
+.practice-focus .material-actions {align-items:center}
+.session-strip {display:flex;gap:min(.25%,3px);border-radius:1rem;overflow:hidden}
+.session-strip span {height:.62rem;flex:1;background:var(--control-border)}
+.session-strip [data-mark=Correct] {background:var(--success)}
+.session-strip [data-mark=Incorrect] {background:var(--danger)}
+.session-strip [data-mark=Self-assessed] {background:var(--primary)}
+.practice-results .result-print {overflow:hidden;background:radial-gradient(circle at 90% 80%,var(--primary-soft),transparent 30%),linear-gradient(120deg,var(--paper),var(--panel))}
+.result-print .study-confetti {position:absolute;inset:76% 13% auto auto}
+.result-print .study-confetti span {left:0;top:0}
+.practice-results .material-actions {align-items:center}
+.practice-results .answer-comparison {padding:1rem;border-radius:.85rem;border-left:4px solid var(--danger)}
+.practice-results .mistake-heading {margin-top:.55rem}
+@media(prefers-reduced-motion:no-preference){
+  :root:not([data-motion=reduced]) {
+    .match-board path {animation:connect var(--motion-flip) var(--ease-soft)}
+    .practice-question :is(.practice-choices [aria-pressed=true],.hint-slip),.exam-pages [aria-current] {animation:selection-pop var(--motion-page) var(--ease-soft)}
+    .practice-question .study-card[data-flipped=true]::after {transform:translateY(7px) rotate(-1deg);transition:transform var(--motion-flip)}
+    .practice-question [role=status] p,.practice-question [role=status] .mascot {animation:reveal var(--motion-feedback) var(--ease-soft)}
+    .study-shelf button[aria-pressed=true] .cloth,.session-options {animation:open-binding var(--motion-feedback) var(--ease-spring)}
+    .session-strip {transform-origin:left;animation:strip-in .65s var(--ease-soft)}
+  }
+  :root:not([data-motion=reduced],[data-simple-scenery]) .practice-results .study-confetti {display:block}
+}
+@keyframes strip-in {from {scale:0 1}}
+@media(max-width:70rem){
+  .session-decisions {grid-template-columns:minmax(0,1.45fr) minmax(16rem,1fr);gap:1rem}
+  .session-decisions .mode-tray {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .session-options {padding-left:1rem}
+}
+@media(max-width:46rem){
+  .session-decisions {grid-template-columns:minmax(0,1fr)}
+  .session-options {padding-left:0;border:none}
+  .study-shelf button {flex-basis:min(10.6rem,68%)}
+  .study-shelf .cloth {min-height:8rem}
+  .study-shelf .cloth strong {font-size:1.1rem}
+  .session-decisions .mode-option {min-height:8rem;font-size:.85rem}
+  .session-decisions .mode-art {width:5rem}
+  .session-decisions .mode-option small {font-size:.75rem}
+  .practice-focus .practice-choices {grid-template-columns:minmax(0,1fr)}
+  .match-board button {font-size:.85rem;padding:.6rem .35rem}
+  .focus-layout main:has(.practice-focus,.practice-results) {padding-inline:1rem}
+  .practice-question .study-card-face {padding:1rem}
+  .practice-question .material-actions {gap:.45rem}
+  .practice-question .material-actions .btn {padding-inline:.75rem}
+  .practice-focus>.material-actions {gap:.25rem}
+  .practice-focus>.material-actions .btn {padding-inline:.6rem}
+  .practice-results .material-actions .btn {flex:1 1 9rem}
+  .result-print .study-confetti {top:26%}
+}

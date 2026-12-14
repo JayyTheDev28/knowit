@@ -43,13 +43,22 @@ export async function record(id:string,q:string,value:Json,kind:ResponseKind){
   if(error)throw error
   return loadSession(id)
 }
-export async function history(owner:string,completedOnly=false) {
-  let query=db().from('study_sessions').select('id,mode,started_at,completed_at,title:summary->>title')
+export async function history(owner:string,completedOnly=false,unfinished=false) {
+  const table=db().from('study_sessions')
+  const columns='id,mode,started_at,completed_at,title:summary->>title'
+  let query=(completedOnly?table.select(`${columns},responses:summary->responses` as const):table.select(columns))
     .eq('owner_id',owner).eq('summary->>edition','6')
   if(completedOnly)query=query.not('completed_at','is',null)
-  const {data,error}=await query.order('started_at',{ascending:false}).limit(completedOnly?3:20)
+  if(unfinished)query=query.is('completed_at',null)
+  const {data,error}=await query.order('started_at',{ascending:false}).limit(completedOnly?3:unfinished?2:20)
   if(error)throw error
-  return data
+  return data.map(row=>{
+    const responses='responses' in row ? row.responses : null
+    const graded=responses && typeof responses==='object' && !Array.isArray(responses)
+      ? Object.values(responses).filter(r=>r && typeof r==='object' && 'kind' in r && r.kind==='answer') : []
+    const correct=graded.filter(r=>r && typeof r==='object' && 'correct' in r && r.correct===true).length
+    return {...row,accuracy:graded.length?Math.round(100*correct/graded.length):null}
+  })
 }
 export function duration(started:string,ended:string){
   const seconds=Math.max(0,Math.round((Date.parse(ended)-Date.parse(started))/1000))

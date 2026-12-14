@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Knowit · Workspace review</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px;max-width:1760px;background:#f5f2fe;color:#25203c;font:16px/1.5 system-ui}h1{margin:0;letter-spacing:-.04em}em{color:#63469b;font-family:Georgia,serif}nav,header,section{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:18px}header{justify-content:space-between}button,select{font:inherit;padding:9px 13px;border:1px solid #8b80a6;border-radius:10px;color:inherit;background:white;cursor:pointer}button[aria-pressed=true]{color:white;background:#513a97}label{display:grid;gap:3px;font-weight:550;font-size:14px}main{display:flex;align-items:flex-start;justify-content:center;gap:16px;flex-wrap:wrap}figure{margin:0;flex:1;min-width:min(510px,100%);text-align:center}img{max-width:100%;box-shadow:0 3px 12px #23104521;border-radius:10px}figcaption{margin-bottom:8px}a{color:#583f99}footer{padding-top:24px;color:#554e6c;font-size:.91rem}a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid #8955ea;outline-offset:3px} [hidden]{display:none}
+</style>
+<header><h1>Knowit <em>Workspace review</em></h1><nav><button id="views" aria-pressed="true">Compare screens</button><button id="motion" aria-pressed="false">Watch interactions</button></nav></header>
+<section id="controls">
+<label>Screen<select id="screenChoice"></select></label>
+<label>Viewport<select id="widthChoice"><option value="desktop">Desktop · 1366 × 900</option><option value="phone">Phone · 390 × 844</option><option value="tablet">Tablet · 768 × 900, after only</option></select></label>
+<label>Theme<select id="theme"><option>Light</option><option>Dark</option></select></label>
+</section>
+<section id="films" hidden></section>
+<main></main>
+<footer>Captured locally in Chromium with synthetic study materials. Phone and tablet sizes use emulation. Quiz and matching choices can shuffle between runs. Select an image to view it at full size. Recordings include a cursor overlay and adjusted frame timing.</footer>
+<script>
+const by=id=>document.getElementById(id), root=document.querySelector('main')
+const screens={desk:'Dashboard',library:'Library',create:'New reviewer',editor:'Question editor',setup:'Study setup',flashcards:'Flashcards',quiz:'Quiz',matching:'Matching',active_recall:'Active recall',exam_simulation:'Exam',results:'Results'}
+const clips={scenery:'Desk and navigation',folders:'Folders and books',creation:'Create reviewer',editor:'Add and preview a card',modes:'Choose study mode',flashcards:'Flip and rate',quiz:'Hint and feedback',matching:'Connect pairs',completion:'Session completion'}
+function add(title,src){
+ const figure=document.createElement('figure'),image=new Image(),link=document.createElement('a'),caption=document.createElement('figcaption')
+ link.href=image.src=src;image.alt=caption.textContent=title;link.append(image);figure.append(caption,link);root.append(figure)
+}
+function render(movie){
+ by('motion').setAttribute('aria-pressed',!!movie);by('views').setAttribute('aria-pressed',!movie)
+ by('controls').hidden=!!movie;by('films').hidden=!movie;root.replaceChildren()
+ if(movie){
+  for(const button of by('films').children)button.setAttribute('aria-pressed',button.textContent===clips[movie])
+  return add(clips[movie],movie+'.gif')
+ }
+ const part=by('screenChoice').value+'-'+by('widthChoice').value+'-'+by('theme').value.toLowerCase()+'.webp'
+ if(by('widthChoice').value!=='tablet') add('Before','prior-'+part)
+ add('After','after-'+part)
+}
+for(const [key,title] of Object.entries(screens))by('screenChoice').add(new Option(title,key))
+for(const [key,title] of Object.entries(clips)){const b=document.createElement('button');b.textContent=title;b.onclick=()=>render(key);by('films').append(b)}
+by('controls').onchange=by('views').onclick=()=>render()
+by('motion').onclick=()=>render('scenery')
+render()
+</script></html>

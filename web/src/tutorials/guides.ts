@@ -23,20 +23,20 @@ register('library', 'Find a reviewer', 'Your library', [
 ])
 register('folders', 'Create a folder', 'Your library', [
   step(library, '#new-folder', 'Choose New folder, give it a subject name and save it.', 'folder-created'),
-  step(library, '.folder-strip', 'Browse folder now shows your new folder. Folder actions lets you rename it later.'),
+  step(library, '.folder-strip', 'Your new folder is selected on the shelf. Folder actions lets you rename it later.'),
 ])
 register('reviewer', 'Create a reviewer', 'Your library', [
   step(create, 'form.editor-fields input', 'Give your reviewer a title. Choose a folder if you like, then save the reviewer.', 'reviewer-created'),
-  step(editor, '#editor-content', 'Open Sections & questions. Choose a format, add a question, then fill in its prompt and answer. Wait for Saved.', 'question-saved'),
+  step(editor, '#editor-content', 'Pick an illustrated format and choose Add question. Fill in the prompt and answer, then wait for Saved.', 'question-saved'),
   step(editor, '#editor-preview', 'Choose Preview to read the saved question as a learner.', 'preview-open'),
 ])
 register('editor', 'Build a section', 'Reviewer editor', [
   step(editor, '#editor-content', 'Open Sections & questions, then choose Add section. Give the section a name. The editor saves your changes.', 'section-saved'),
-  step(editor, formatControl, 'Choose a question format to add practice material or Study note to keep a reading passage. Each format has its own guide.'),
+  step(editor, formatControl, 'Open the format picker next to Add question. Choose a practice format or Study note for a reading passage.'),
 ])
 const formatHints: Record<EntryFormat,string> = {
   flashcard: 'Write a prompt on the front and the answer on the back.',
-  multiple_choice: 'Enter different choices and mark one correct answer.',
+  multiple_choice: 'Add one option per row. Use the circle beside the correct choice.',
   multiple_select: 'Enter the choices and mark every correct answer.',
   true_false: 'Write a statement and choose whether it is true or false.',
   identification: 'Write a prompt and the short answer you expect.',
@@ -49,13 +49,13 @@ const formatHints: Record<EntryFormat,string> = {
 }
 for (const [key,label] of Object.entries(entryFormats)) {
   register('format-'+key, label, 'Questions and notes', [
-    step(editor, formatControl, 'In Sections & questions, select '+label+' and choose Add question. '+formatHints[key as EntryFormat]+' The guide advances when your entry saves.', 'entry-'+key),
+    step(editor, formatControl, 'In the illustrated picker, choose '+label+' and choose Add question. '+formatHints[key as EntryFormat]+' The guide advances when your entry saves.', 'entry-'+key),
   ])
 }
 const modeHints: Record<Mode,string> = {
   flashcards: 'Recall the answer, reveal the back, then rate how easily you remembered it.',
   quiz: 'Enter or choose an answer and submit it to see your feedback.',
-  matching: 'Match each term with its definition, then submit the pairs.',
+  matching: 'Choose a term, then a definition. Change a pair by selecting the term again. Submit when every term has a match.',
   active_recall: 'Retrieve the answer from memory and submit your response.',
   quick_review: 'Follow the current question format. Submit a response or rate a revealed card.',
   exam_simulation: 'Submit your answer. Scores and explanations appear after the exam.',
@@ -65,7 +65,7 @@ for (const [key,label] of Object.entries(modes)) {
   const mistake = key==='mistake_review'
   register('mode-'+key, label, 'Study modes', [
     mistake ? step(session, '#retry-mistakes', 'Open results from a session with incorrect graded answers. Choose Retry incorrect answers.', 'start-'+key)
-      : step(study, '#study-mode', 'Choose a reviewer with compatible questions. Select '+label+' and start your session.', 'start-'+key),
+      : step(study, '#study-mode', 'Choose a notebook, then select '+label+' and start your session.', 'start-'+key),
     step(session, '.practice-sheet', modeHints[key as Mode], 'response-'+key),
   ])
 }
@@ -90,4 +90,3 @@ export function entryPath(path:string) {
 export function tutorialAction(action:string) {
   window.dispatchEvent(new CustomEvent('knowit-tutorial-action',{detail:action}))
 }
-

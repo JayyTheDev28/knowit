@@ -26,7 +26,7 @@ export function AdminUsersPage() {
   }
 
   return <>
-    <AdminHeading title="User management" description="Find accounts, review aggregate activity, and manage account access."
+    <AdminHeading title="User management" description="Manage account access and view activity totals."
       actions={<Button variant="secondary" disabled={loading} onClick={refresh}>Refresh</Button>} />
     <form className="admin-filters" onSubmit={search}>
       <Input label="Name, email, or account ID" name="search" type="search" maxLength={160} />

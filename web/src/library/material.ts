@@ -1,5 +1,11 @@
 import type { Json } from '../lib/database.types'
 
+export function tone(key:string) {
+  let hash=0
+  for(const char of key)hash=(hash*31+char.charCodeAt(0))>>>0
+  return ['iris','leaf','clay','lake'][hash%4]
+}
+
 export const formats = {
   flashcard: 'Flashcard', multiple_choice: 'Multiple choice', true_false: 'True or false',
   identification: 'Short answer', fill_in_the_blanks: 'Fill in the blanks', matching: 'Matching',

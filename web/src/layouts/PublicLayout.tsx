@@ -2,7 +2,6 @@ import { Link, Outlet, useLocation } from 'react-router'
 import { Mascot } from '../components/Mascot'
 import { usePointerDepth } from '../components/use-pointer-depth'
 import { BrandLogo } from '../components/BrandLogo'
-import { ThemeMenu } from '../components/ThemeMenu'
 import { LinkButton } from '../components/ui/Button'
 import { useAuth } from '../auth/auth-context'
 
@@ -17,7 +16,6 @@ export default function PublicLayout() {
         <BrandLogo size="small" />
         <Link className="journal-nav" to="/#approach">Inside the journal</Link>
         <nav aria-label="Public" className="flex flex-wrap items-center gap-1 sm:gap-3">
-          <ThemeMenu />
           {session ? <LinkButton to="/app" variant="secondary">Study space</LinkButton>
             : <><LinkButton to="/login" variant="ghost">Log in</LinkButton><LinkButton to="/register" variant="secondary" className="hidden sm:inline-flex">Create account</LinkButton></>}
         </nav>

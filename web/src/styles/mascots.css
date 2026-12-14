@@ -10,7 +10,6 @@
 .mascot-art, .mascot img { display: block; transform-origin: 50% 90%; }
 .mascot-art { transform: rotate(var(--mascot-tilt)); }
 .mascot img { width: 100%; height: auto; }
-.cover .cover-mascot { width: clamp(13rem, 24vw, 20rem); }
 .recall-perch {
   display: grid;
   min-inline-size: 0;
@@ -117,7 +116,6 @@
   }
 }
 @media (max-width: 47.99rem) {
-  .cover .cover-mascot { width: clamp(8rem, 41vw, 12rem); }
   .recall-perch { grid-row: 2; padding-block-start: 0; }
   .recall-perch > .mascot { justify-self: start; margin-inline-start: 1.5rem; }
   .auth-cast { inline-size: 3.25rem; margin: 0; }

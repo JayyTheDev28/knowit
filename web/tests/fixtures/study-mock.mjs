@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 export function studyRequest({sessions,docs,resource,data,method,url,send,res,issue,controls}){
   if(resource==='study_sessions'){
     const id=url.searchParams.get('id')?.slice(3)
-    send(res,id?sessions.get(id):[...sessions.values()].reverse().map(s=>({...s,title:s.summary.title})))
+    send(res,id?sessions.get(id):[...sessions.values()].reverse().map(s=>({...s,title:s.summary.title,responses:s.summary.responses})))
   }else if(resource==='rpc/start_study'){
     const prev=[...sessions.values()].find(s=>s.start_key===data.request_key)
     if(prev){send(res,prev.id);return true}

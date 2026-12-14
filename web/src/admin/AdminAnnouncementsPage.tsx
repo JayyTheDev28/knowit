@@ -128,7 +128,7 @@ export function AdminAnnouncementsPage() {
   const { data, failed, loading, refresh } = useAdminData(load)
 
   return <>
-    <AdminHeading title="Announcements" description="Publish updates to the study workspace and keep a record of past announcements."
+    <AdminHeading title="Announcements" description="Publish updates to the study workspace."
       actions={<><Button variant="secondary" disabled={loading} onClick={refresh}>Refresh</Button><Button onClick={() => edit({ announcement: null })}>New announcement</Button></>} />
     <div className="admin-filters">
       <Select label="Status" value={filter} onChange={event => { setFilter(event.target.value); setOffset(0) }}>

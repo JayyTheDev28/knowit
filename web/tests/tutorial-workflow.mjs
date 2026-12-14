@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 export async function verifyTutorials({goto,press,click,enter,evaluate,waitFor,reviewScreen,auth,command}) {
   const help=()=>goto('/app/help','Help & Tutorials')
-  const action=label=>click('button[aria-label="'+label+'"]')
+  const action=async label=>{
+    const selector=JSON.stringify('button[aria-label="'+label+'"]')
+    await waitFor('document.querySelector('+selector+')')
+    await evaluate('document.querySelector('+selector+').click()')
+  }
   const step=n=>waitFor("document.querySelector('.tutorial-copy small')?.textContent.startsWith('Step "+n+" ')")
   const synced=async predicate=>{
     for(let i=0;i<120;i++){

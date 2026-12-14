@@ -1,3 +1,5 @@
+import { AccuracyRing } from './AccuracyRing'
+import { ModeArt } from './ModeArt'
 import { TutorialHint } from '../tutorials/TutorialSurface'
 import { tutorialAction } from '../tutorials/guides'
 import { useCallback, useRef, useState } from 'react'
@@ -7,15 +9,24 @@ import { formats, type Material } from '../library/material'
 import { Button } from '../components/ui/Button'
 import { Checkbox, Input, Select } from '../components/ui/Fields'
 import { ErrorState, LoadingState } from '../components/ui/States'
-import { exclusion, history, modes, sessionURL, shuffled, start, type Mode } from './session'
+import { duration, exclusion, history, modes, sessionURL, shuffled, start, type Mode } from './session'
 
-export function SessionHistory({completedOnly=false}:{completedOnly?:boolean}){
-  const read=useCallback((owner:string)=>history(owner,completedOnly),[completedOnly])
+export function SessionHistory({completedOnly=false,unfinished=false}:{completedOnly?:boolean;unfinished?:boolean}){
+  const read=useCallback((owner:string)=>history(owner,completedOnly,unfinished),[completedOnly,unfinished])
   const {data,error,refresh}=useResource(read)
-  const rows=data?.filter(s=>!completedOnly || s.completed_at)
-  return <section className="study-history"><h2>{completedOnly?'Recent study results':'Recent sessions'}</h2>
+  const rows=data?.filter(s=>unfinished?!s.completed_at:!completedOnly || s.completed_at)
+  if(unfinished && !error && !rows?.length)return null
+  return <section className="study-history" data-resume={unfinished}><h2>{unfinished?'Continue studying':completedOnly?'Recent study results':'Recent sessions'}</h2>
     {error?<ErrorState description={error} onRetry={refresh}/>:!rows?<LoadingState/>:!rows.length?<p>{completedOnly?'Your completed sessions will appear here.':'Your first saved session will appear here.'}</p>:
-    <ul className="journal-rows">{rows.slice(0,completedOnly?3:20).map(s=><li key={s.id}><Link to={sessionURL(s.id)}>{s.completed_at?'Results':'Resume'} · {String(s.title)}</Link><small>{modes[s.mode as Mode]} · {new Date(s.started_at).toLocaleDateString()}</small></li>)}</ul>}</section>
+    <ul className="journal-rows">{rows.slice(0,completedOnly?3:unfinished?2:20).map(s=><li key={s.id}>
+      <Link to={sessionURL(s.id)}>
+        <ModeArt mode={s.mode as Mode}/>
+        <span><span className="sr-only">{s.completed_at?'Results for ':''}</span>{!s.completed_at && 'Resume · '}{String(s.title)}
+          <small>{s.mode==='quick_review'?'Mixed practice':modes[s.mode as Mode]}</small>
+          <small>{s.completed_at && duration(s.started_at,s.completed_at)+' · '}{new Date(s.started_at).toLocaleDateString()}</small>
+        </span>
+        {completedOnly && s.accuracy!==null && <span className="history-score"><AccuracyRing value={s.accuracy}/></span>}
+      </Link></li>)}</ul>}</section>
 }
 export function StudySetup({id}:{id:string}){
   const read=useCallback(()=>documentById(id),[id])
@@ -44,20 +55,29 @@ function Selection({doc}:{doc:Material}){
     catch(e){setError(message(e))}finally{lock.current=false;setBusy(false)}
   }
   return <form className="practice-setup" onSubmit={e=>{e.preventDefault();void begin()}}>
-    <fieldset disabled={busy}><legend>Session options <TutorialHint id={'mode-'+mode}/></legend>
-    <div className="practice-columns"><Select id="study-mode" label="Study mode" value={mode} onChange={e=>setMode(e.target.value as Mode)}>
-      {Object.entries(modes).filter(([k])=>k!=='mistake_review').map(([key,label])=><option key={key} value={key} disabled={!pool.some(q=>!exclusion(q,key as Mode))}>{label}{!pool.some(q=>!exclusion(q,key as Mode))?' — no compatible questions':''}</option>)}
-      <option disabled>Mistake review — available from session results</option><option disabled>Adaptive learning — planned for Phase 7</option></Select>
-    <Select label="Order" value={order} onChange={e=>setOrder(e.target.value)}><option value="sequential">Reviewer order</option><option value="random">Shuffle</option></Select>
-    <Input label="Maximum questions" type="number" min={1} step={1} required value={limit} onChange={e=>setLimit(e.target.value)}/>
-    <Select label="Question format" value={format} onChange={e=>setFormat(e.target.value)}><option value="">All formats</option>{Object.entries(formats).map(([k,v])=><option key={k} value={k}>{v}</option>)}</Select>
-    {mode==='exam_simulation' && <Input label="Passing score (%)" type="number" min={1} max={100} required value={threshold} onChange={e=>setThreshold(e.target.value)}/>}</div>
-    <fieldset className="practice-sections"><legend>Include sections</legend>{groups.map(s=><Checkbox key={s.id} label={s.title} checked={sections.includes(s.id)} onChange={e=>setSections(e.target.checked?[...sections,s.id]:sections.filter(id=>id!==s.id))}/>)}</fieldset>
-    <Checkbox label="Bookmarked questions only" checked={bookmarks} onChange={e=>setBookmarks(e.target.checked)}/></fieldset>
-    <div aria-live="polite"><strong>{Math.max(0,count)} of {eligible.length} compatible questions selected</strong>
+    <fieldset className="session-decisions" disabled={busy}><legend className="sr-only">Session options</legend>
+    <fieldset id="study-mode"><legend><span>2</span> Study mode <TutorialHint id={'mode-'+mode}/></legend><div className="mode-tray">
+      {Object.entries(modes).filter(([key])=>key!=='mistake_review').map(([key,label])=>{
+        const available=pool.filter(q=>!exclusion(q,key as Mode)).length
+        const disabled=!available
+        return <label key={key} className="mode-option"><input type="radio" name="practice-mode" value={key} checked={mode===key} disabled={disabled} onChange={()=>setMode(key as Mode)}/><ModeArt mode={key as Mode}/><span>{key==='quick_review'?'Mixed practice':label}<small>{disabled?'No compatible questions':available+' compatible'}</small></span></label>
+      })}</div></fieldset>
+    <section className="session-options"><h2><span>3</span> Choose questions</h2>
+      <div className="practice-columns">
+        <Input label="Maximum questions" type="number" min={1} step={1} required value={limit} onChange={e=>setLimit(e.target.value)}/>
+        <Select label="Order" value={order} onChange={e=>setOrder(e.target.value)}><option value="sequential">Reviewer order</option><option value="random">Shuffle</option></Select>
+      </div>
+      {mode==='exam_simulation' && <Input label="Passing score (%)" type="number" min={1} max={100} required value={threshold} onChange={e=>setThreshold(e.target.value)}/>}
+      <fieldset className="practice-sections"><legend>Include sections</legend>{groups.map(s=><Checkbox key={s.id} label={s.title} checked={sections.includes(s.id)} onChange={e=>setSections(e.target.checked?[...sections,s.id]:sections.filter(id=>id!==s.id))}/>)}</fieldset>
+      <details className="session-filters"><summary>Filters{(format||bookmarks)?' · '+[bookmarks?'Bookmarks':'',formats[format as keyof typeof formats]].filter(Boolean).join(', '):''}</summary>
+        <Checkbox label="Bookmarked questions only" checked={bookmarks} onChange={e=>setBookmarks(e.target.checked)}/>
+        <Select label="Question format" value={format} onChange={e=>setFormat(e.target.value)}><option value="">All formats</option>{Object.entries(formats).map(([k,v])=><option key={k} value={k}>{v}</option>)}</Select>
+      </details>
+    <div className="session-count" aria-live="polite"><strong>{Number.isInteger(count)?Math.max(0,count):0} of {eligible.length} compatible questions selected</strong>
     {reasons.size>0 && <p>Excluded from this mode: {[...reasons].map(([k,v])=>k+' ('+v+')').join(', ')}.</p>}
     {!eligible.length && <p>Choose another section, filter or study mode.</p>}
     {mode==='exam_simulation' && <p>Answers and explanations appear when you finish.</p>}</div>
-    {error && <p role="alert">{error}</p>}<Button id="study-start" type="submit" disabled={!(count>0)} loading={busy}>Start session</Button>
+    {error && <p role="alert">{error}</p>}<Button id="study-start" type="submit" disabled={!(count>0)} loading={busy}>Start studying</Button>
+    </section></fieldset>
   </form>
 }

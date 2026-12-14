@@ -16,13 +16,13 @@ export default function SettingsPage() {
   const [reduceMotion, setReduceMotion] = useState(() => document.documentElement.dataset.motion === 'reduced')
   return <>
     <div className="settings-heading" data-mascot-host>
-      <PageHeading title="Settings" description="Make your study space comfortable for you." />
+      <PageHeading title="Settings" />
       <Mascot variant="tabby-sitting" size="small" placement="empty" motion="slide" reaction="hover" />
     </div>
     <Link className="text-link" to="/app/help">Help &amp; Tutorials</Link>
     <section className="grid gap-6 border-t border-line py-7 sm:grid-cols-2">
-      <div><h2 className="text-xl">Appearance</h2><p className="mt-3 max-w-sm text-sm text-muted">Choose a theme, or let Knowit follow your device. This preference stays in this browser when browser storage is available.</p></div>
-      <div className="max-w-sm"><Select label="Theme" value={preference} onChange={event => {
+      <div><h2 className="text-xl">Appearance</h2><span aria-hidden="true" className="palette-sample"><i/><i/><i/></span></div>
+      <div className="max-w-sm"><Select name="theme" label="Theme" value={preference} onChange={event => {
         const next = event.target.value
         if (next === 'system' || next === 'light' || next === 'dark') {
           setPreference(next)
@@ -40,7 +40,7 @@ export default function SettingsPage() {
       }} />
     </section>
     <section className="grid gap-6 border-t border-line py-7 sm:grid-cols-2">
-      <div><h2 className="text-xl">Your profile</h2><p className="mt-3 max-w-sm text-sm text-muted">Choose the display name for your Knowit account.</p></div>
+      <div><h2 id="profile" tabIndex={-1} className="text-xl">Your profile</h2></div>
       {account?.profile ? <ProfileForm key={account.profile.id} profile={account.profile} />
         : <div><p role="status" className="mb-3">Your account profile is unavailable. Retry or contact support if the problem continues.</p><Button variant="secondary" onClick={reload}>Retry profile</Button></div>}
     </section>

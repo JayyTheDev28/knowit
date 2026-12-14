@@ -39,7 +39,7 @@ export function libraryFixture() {
         table.delete(id)
         if(resource==='folders')for(const doc of docs.values())if(doc.folder_id===id)doc.folder_id=null
       }
-      send(res,{id})
+      send(res,method==='PATCH'?table.get(id):{id})
     }
     return true
   }

@@ -161,8 +161,14 @@ async function reviewScreen(name) {
 }
 
 async function enter(selector, value) {
-  await evaluate(`(() => { const field=document.querySelector(${JSON.stringify(selector)}); field.focus(); field.select() })()`)
-  await command('Input.insertText', { text: value })
+  const field=`document.querySelector(${JSON.stringify(selector)})`
+  await waitFor(`${field} && !${field}.disabled`)
+  for(let attempt=0;attempt<3;attempt++){
+    await evaluate(`(() => { const input=${field}; input.focus(); input.select() })()`)
+    await command('Input.insertText', { text: value })
+    if(await evaluate(`${field}?.value === ${JSON.stringify(value)}`))return
+  }
+  throw new Error('Browser could not enter text in '+selector)
 }
 
 async function login(email) {
@@ -177,13 +183,101 @@ async function press(text) {
   await evaluate(`(${button})?.click()`)
 }
 
-async function verifyAdmin() {
-  const text = (selector, value) => waitFor(`[...document.querySelectorAll(${JSON.stringify(selector)})].some(e=>e.textContent.includes(${JSON.stringify(value)}))`)
-  const select = (selector, option) => evaluate(`(() => {
+async function verifyDemo() {
+  for (const width of [375, 1280]) {
+    await viewport(width, width === 375 ? 812 : 900)
+    const touch = width === 375
+    await command('Emulation.setTouchEmulationEnabled', { enabled: touch })
+    const choose = async text => {
+      const selector = `[...document.querySelectorAll('#approach button')].find(b=>b.textContent.trim()===${JSON.stringify(text)} && !b.disabled)`
+      await waitFor(selector)
+      const point = await evaluate(`(() => {
+        const button=${selector}
+        button.scrollIntoView({block:'center'})
+        const r=button.getBoundingClientRect()
+        return {x:r.left+r.width/2,y:r.top+r.height/2}
+      })()`)
+      if (touch) {
+        await command('Input.dispatchTouchEvent', {type:'touchStart',touchPoints:[point]})
+        await command('Input.dispatchTouchEvent', {type:'touchEnd',touchPoints:[]})
+      } else {
+        await command('Input.dispatchMouseEvent', {type:'mouseMoved',...point})
+        for (const type of ['mousePressed','mouseReleased'])
+          await command('Input.dispatchMouseEvent', {type,button:'left',clickCount:1,...point})
+      }
+      await delay(85)
+      assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth'))
+    }
+    await click('.sample-folders button:last-child')
+    await waitFor("document.querySelector('.sample-books').textContent.includes('Inside a cell')")
+    await delay(510)
+    await click('.sample-books button:first-child')
+    await waitFor("document.querySelector('.sample-open .sample-note')")
+    await delay(380)
+    await click('.sample-open summary')
+    await waitFor("document.querySelector('.sample-open details[open] p').textContent.includes('Nucleus')")
+    await delay(380)
+    await click('.sample-open .demo-save')
+    await waitFor("document.querySelector('.demo-save').ariaPressed==='true'")
+    await choose('Practice this reviewer')
+    await choose('Flip card')
+    await choose('Again')
+    await choose('Next question')
+    await choose('Quiz')
+    await choose('Mitochondrion')
+    await waitFor("document.querySelector('.demo-feedback [data-correct=false]').textContent.includes('Nucleus')")
+    await choose('Next question')
+    await choose('Mitochondrion')
+    await choose('Next question')
+    await choose('Ribosome')
+    await choose('Matching')
+    for (const answer of ['Nucleus','Produces ATP','Nucleus','Stores most DNA','Mitochondrion','Produces ATP','Ribosome','Builds proteins'])
+      await choose(answer)
+    await waitFor("document.querySelector('.sample-task>.btn')?.textContent==='View results'")
+    await click('.sample-task>.btn')
+    await waitFor("document.querySelector('.demo-score meter')?.value===71")
+    const filters = () => evaluate("document.querySelector('.demo-filters').innerText.replace(/\\s/g,'')")
+    assert.equal(await filters(), 'History8Tryagain3Saved1')
+    await click('.demo-filters button:nth-child(2)')
+    await waitFor("document.querySelectorAll('.demo-results .sample-question').length===3")
+    await choose('Retry')
+    await choose('Nucleus')
+    await click('.sample-task>.btn')
+    await waitFor("document.querySelector('.demo-score meter')?.value===75")
+    await click('.demo-filters button:last-child')
+    await choose('Review')
+    await choose('Nucleus')
+    await click('.sample-task>.btn')
+    await waitFor("document.querySelector('.demo-score meter')?.value===78")
+    await choose('Back to practice')
+    await choose('Flashcards')
+    await waitFor("document.querySelector('.study-card h3').textContent.includes('ATP')")
+    await choose('Reset demo')
+    await choose('Revisit')
+    await waitFor("!document.querySelector('.demo-score meter') && document.querySelector('.demo-results')?.textContent.includes('start your history')")
+    assert.equal(await filters(), 'History0Tryagain0Saved0')
+    assert.equal(await evaluate("document.querySelector('.demo-next a').pathname"), '/register')
+    await choose('Collect')
+    await verifyMascotSpacing()
+  }
+  pass('Guest journal on touch and desktop: folders, reviewer, recall, quiz, pairs, attempt accuracy, retry, bookmarks and reset.')
+}
+
+function select(selector, option) {
+  return evaluate(`(() => {
     const select = document.querySelector(${JSON.stringify(selector)});
     select.value = ${JSON.stringify(option)};
     select.dispatchEvent(new Event('change',{ bubbles:true }));
   })()`)
+}
+
+async function verifySettingsOnlyTheme() {
+  const expected = await evaluate("location.pathname === '/app/settings'") ? 1 : 0
+  assert.equal(await evaluate(`document.querySelectorAll('select[name="theme"], .theme-control').length`), expected)
+}
+
+async function verifyAdmin() {
+  const text = (selector, value) => waitFor(`[...document.querySelectorAll(${JSON.stringify(selector)})].some(e=>e.textContent.includes(${JSON.stringify(value)}))`)
   const submit = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).requestSubmit()`)
 
   await text('.admin-metrics dd', '26')
@@ -222,12 +316,14 @@ async function verifyAdmin() {
   await key('Escape')
   await waitFor("!document.querySelector('dialog[open]')")
   await viewport(1280)
-  await click('.admin-header [aria-haspopup="menu"]')
-  await click('[role=menuitem]:nth-child(2)')
-  await waitFor("document.documentElement.dataset.theme === 'dark'")
-  await click('.admin-header [aria-haspopup="menu"]')
-  await click('[role=menuitem]:nth-child(1)')
-  await waitFor("document.documentElement.dataset.theme === 'light'")
+  for (const theme of ['dark', 'light']) {
+    await goto('/app/settings', 'Settings')
+    await select('select[name=theme]', theme)
+    await goto('/admin', 'Overview')
+    await text('.admin-metrics dd', '26')
+    await verifySettingsOnlyTheme()
+    assert.equal(await evaluate('document.documentElement.dataset.theme'), theme)
+  }
 
   auth.controls.failOverview = true
   await press('Refresh')
@@ -315,9 +411,15 @@ async function verifyAdmin() {
 }
 
 async function verifyAuth() {
+  async function signOutFromProfile() {
+    await click('.sidebar .profile-control')
+    await press('Sign out')
+    await waitFor("location.pathname === '/'")
+  }
   const formError = text => waitFor(`Array.from(document.querySelectorAll('[role=alert], .field-error')).some(e=>e.textContent.includes(${JSON.stringify(text)}))`)
   const submit = () => evaluate("document.querySelector('form').requestSubmit()")
   await goto('/app/library', 'Log in to Knowit', appOrigin, '/login')
+  assert.equal(await evaluate("document.querySelector('.public-header .brand').pathname"), '/')
   assert.equal(await evaluate('document.querySelector(".sidebar")'), null)
   await submit()
   await formError('Enter a valid email')
@@ -361,8 +463,7 @@ async function verifyAuth() {
   await press('Confirm email')
   await waitFor("location.pathname === '/app' && !!document.querySelector('.sidebar')")
   await waitFor("document.querySelector('.tutorial-invite')?.textContent.includes('Welcome to Knowit')")
-  await press('Sign out')
-  await waitFor("location.pathname === '/'")
+  await signOutFromProfile()
 
   await goto('/auth/callback?error=access_denied', 'Continue to Knowit')
   await formError('cancelled')
@@ -388,8 +489,7 @@ async function verifyAuth() {
   await enter('input[name=confirm]', 'new-password')
   await submit()
   await waitFor("location.pathname === '/app' && !!document.querySelector('.sidebar')")
-  await press('Sign out')
-  await waitFor("location.pathname === '/'")
+  await signOutFromProfile()
   await goto('/app/library', 'Log in to Knowit', appOrigin, '/login')
   await press('Continue with Google')
   await waitFor("location.pathname === '/app/library' && !!document.querySelector('.sidebar')")
@@ -398,13 +498,32 @@ async function verifyAuth() {
   assert.equal(authorize.query.redirect_to, appOrigin + '/auth/callback')
   assert.equal(authorize.query.code_challenge_method, 's256')
   assert.equal(auth.requests.filter(r => r.query.grant_type === 'pkce').length, 1)
+  await click('.sidebar .brand')
+  await waitFor("location.pathname === '/app' && document.querySelector('.desk-overview')")
+  assert.equal(await evaluate("document.querySelector('.sidebar .profile-details bdi').textContent"), auth.accounts.ordinary.name)
+  assert.equal(await evaluate("document.querySelector('.sidebar .profile-details small').textContent"), 'Signed in')
+  assert.ok(await evaluate(`(() => {
+    const controls = [...document.querySelectorAll('.sidebar .account-tools .btn')]
+    const bounds = controls[0].getBoundingClientRect()
+    return controls.length === 2 && controls.every(button => {
+      const rect = button.getBoundingClientRect()
+      return rect.left === bounds.left && rect.width === bounds.width && rect.height >= 36
+        && getComputedStyle(button).borderColor !== 'rgba(0, 0, 0, 0)'
+    })
+  })()`), 'Aligned dashboard account controls with visible boundaries')
   await goto('/admin', 'Administrator access required')
   await reviewScreen('admin-denied')
-  await goto('/app/settings', 'Settings')
+  await goto('/app', 'Your study space')
+  await focus('.sidebar .profile-control')
+  await key('ArrowDown')
+  await waitFor("document.activeElement.textContent === 'Your profile'")
+  await key('Enter')
+  await waitFor("location.hash === '#profile' && document.activeElement.id === 'profile'")
   await enter('input[autocomplete=nickname]', 'Updated Reader')
   await press('Save profile')
   await waitFor("document.body.textContent.includes('Profile saved.')")
   assert.equal(auth.accounts.ordinary.name, 'Updated Reader')
+  await waitFor("document.querySelector('.sidebar .profile-details bdi')?.textContent === 'Updated Reader'")
   const deniedProfile = await evaluate(`(async () => {
     const session = JSON.parse(localStorage.getItem('sb-127-auth-token'));
     const response = await fetch('/rest/v1/profiles?id=eq.${auth.accounts.admin.id}', {
@@ -422,8 +541,7 @@ async function verifyAuth() {
   auth.accounts.ordinary.status = 'active'
   await press('Check account status')
   await waitFor("location.pathname === '/app'")
-  await press('Sign out')
-  await waitFor("location.pathname === '/'")
+  await signOutFromProfile()
   await command('Runtime.evaluate', { expression: 'history.back()' })
   await waitFor("location.pathname === '/login' || !document.querySelector('.sidebar')")
   await goto('/admin', 'Log in to Knowit', appOrigin, '/login')
@@ -559,6 +677,21 @@ try {
   await waitFor("document.documentElement?.dataset.theme === 'light' && document.querySelector('h1')")
   const logo = '.brand-hero img'
   await waitFor(`document.querySelector('${logo}')?.naturalWidth > 0`)
+  await waitFor("document.querySelector('.reading-perch img')?.naturalWidth > 0")
+  const heroMotion = () => evaluate(`[...document.querySelectorAll('.paper-plane, .sky-pencil, .open-book, .lantern-dust i:first-child')].map(el=>getComputedStyle(el).animationName)`)
+  assert.deepEqual(await heroMotion(), ['firefly','glide','drift-notes','book-bob'])
+  for (const width of [320,390,768,1024,1280,1440,1600]) {
+    await viewport(width, width < 500 ? 812 : 768)
+    assert.ok(await evaluate(`(() => {
+      const box = selector => document.querySelector(selector).getBoundingClientRect()
+      const cover = box('.cover'), actions = box('.cover-actions'), reader = box('.reading-perch'), art = box('.cover-mascot')
+      return cover.left === 0 && cover.width === document.documentElement.clientWidth &&
+        (!reader.width || reader.top - actions.bottom > 12) &&
+        (art.left > actions.right || art.top > actions.bottom)
+    })()`), 'Full-bleed scene with clear actions at '+width)
+    await verifyMascotSpacing()
+  }
+  await viewport(1280)
   const perch = '.recall-perch .mascot[data-placement=perch]'
   await waitFor(`document.querySelector('${perch} img')?.naturalWidth > 0`)
   assert.deepEqual(await evaluate(`(() => {
@@ -576,6 +709,7 @@ try {
   assert.ok(await evaluate(`document.querySelector('${logo}').getAnimations().some(a=>a.animationName==='mascot-settle')`))
   await evaluate("Object.defineProperty(document,'hidden',{value:true,configurable:true}); document.dispatchEvent(new Event('visibilitychange'))")
   assert.equal(await evaluate(`getComputedStyle(document.querySelector('${logo}')).animationPlayState`), 'paused')
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.paper-plane')).animationPlayState"),'paused')
   await evaluate("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))")
   await command('Performance.enable')
   await evaluate("document.fonts.ready.then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))))")
@@ -585,9 +719,14 @@ try {
   const layoutBefore = await layoutCount()
   await delay(500)
   assert.equal(await layoutCount(), layoutBefore, 'Settling logo must not trigger layout on each frame')
-  const previewGeometry = () => evaluate("['.brand-hero','.preview-sheet','#example-answer','[aria-controls=example-answer]'].map(s=>{ const r=document.querySelector(s).getBoundingClientRect(); return [r.x,r.y,r.width,r.height] })")
+  await verifyDemo()
+  await click('.cover-actions a[href="#approach"]')
+  await waitFor("document.querySelector('.study-card')")
+  await delay(450)
+  const previewGeometry = () => evaluate("['.brand-hero','.preview-sheet','.study-card','[aria-controls=example-answer]'].map(s=>{ const r=document.querySelector(s).getBoundingClientRect(); return [r.x,r.y,r.width,r.height] })")
   for (const width of [320, 1280]) {
     await viewport(width)
+    await delay(250)
     const before = await previewGeometry()
     for (let i = 0; i < 3; i++) {
       await click('[aria-controls="example-answer"]')
@@ -596,9 +735,11 @@ try {
       assert.equal(await evaluate("document.querySelector('[aria-controls=example-answer]').getAttribute('aria-expanded')"), 'false')
     }
     // Position relative to the document may change during pointer scrolling. Layout dimensions and relative offsets must not.
+    await delay(450)
     const after = await previewGeometry()
     assert.deepEqual(before.map(([x,y,w,h])=>[x,y-before[0][1],w,h]), after.map(([x,y,w,h])=>[x,y-after[0][1],w,h]))
   }
+  await click('.demo-legend button')
   await evaluate('window.scrollTo(0,0)')
   await screenshot('phase42-landing-light.png')
   await reviewScreen('landing')
@@ -622,6 +763,7 @@ try {
   const starStyle = property => evaluate(`getComputedStyle(document.querySelector('.cover .ambient-stars'), '::after').${property}`)
   assert.match(await starStyle('animationName'), /star-drift, star-twinkle/)
   assert.ok(parseFloat(await starStyle('translate')) > .5)
+  assert.ok(await evaluate("parseFloat(getComputedStyle(document.querySelector('.school-supplies')).translate)>2"))
   await evaluate("document.querySelector('footer').scrollIntoView({block:'end'})")
   const footerPoint = await evaluate("(() => { const r=document.querySelector('footer').getBoundingClientRect(); return {x:r.width*.85,y:r.top+r.height/2} })()")
   await command('Input.dispatchMouseEvent', { type: 'mouseMoved', ...footerPoint })
@@ -633,6 +775,7 @@ try {
   await evaluate("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))")
   await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
   await waitFor("!document.querySelector('.cover').hasAttribute('data-tracking') && getComputedStyle(document.querySelector('.sky-disc')).animationName === 'none'")
+  assert.ok((await heroMotion()).every(name => name === 'none'))
   assert.equal(await starStyle('animationName'), 'none')
   assert.equal(await evaluate("getComputedStyle(document.querySelector('footer .mascot[data-placement=corner]')).display"), 'none')
   await pointerClick()
@@ -653,6 +796,7 @@ try {
   await focus('[role=tab][aria-selected=true]'); await key('ArrowRight')
   assert.equal(await evaluate('document.querySelector("[role=tab][aria-selected=true]").textContent'), 'Practice')
   await click('.motion-toggle'); await waitFor("getComputedStyle(document.querySelector('.sky-near')).animationName === 'none'")
+  assert.ok((await heroMotion()).every(name => name === 'none'))
   assert.equal(await starStyle('animationName'), 'none')
   await waitFor("!document.querySelector('.click-ripple')")
   await pointerClick()
@@ -686,7 +830,7 @@ try {
   const routes = [
     ['/app', 'Your study space'],
     ['/app/library', 'My library'], ['/app/reviewers/new', 'Create reviewer'], ['/app/study', 'Study'],
-    ['/app/planner', 'Study planner'], ['/app/bookmarks', 'Bookmarks'], ['/app/progress', 'Progress'],
+    ['/app/help', 'Help & Tutorials'], ['/app/planner', 'Study planner'], ['/app/bookmarks', 'Bookmarks'], ['/app/progress', 'Progress'],
     ['/app/achievements', 'Achievements'], ['/app/settings', 'Settings'], ['/app/study/session', 'Room to focus'],
     ['/missing', 'Page not found'], ['/app/missing', 'Page not found'],
   ]
@@ -694,13 +838,21 @@ try {
     await viewport(width)
     for (const [path, heading] of routes) {
       await goto(path, heading)
+      await verifySettingsOnlyTheme()
       await verifyMascotSpacing()
+      if (width >= 1024 && (path === '/app/library' || path === '/app/reviewers/new')) {
+        assert.ok(await evaluate(`(() => {
+          const link = document.querySelector('.sidebar a[href="/app/reviewers/new"]')
+          return link?.textContent.trim() === 'Create reviewer' && link.getClientRects().length > 0
+        })()`), 'Sidebar creation shortcut on ' + path)
+      }
       if (width === 1280) await reviewScreen(path.slice(1).replaceAll('/', '-'))
       assert.equal(await evaluate('document.querySelectorAll("main").length'), 1, path)
       assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, `${path} overflows at ${width}px`)
       assert.ok(await evaluate('document.title.includes("Knowit")'))
     }
     await goto('/', 'Give your notes another life.')
+    await verifySettingsOnlyTheme()
     await verifyMascotSpacing()
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, `landing overflows at ${width}px`)
   }
@@ -733,39 +885,48 @@ try {
   await goto('/', 'Give your notes another life.')
   await screenshot('phase42-landing-mobile.png')
   await goto('/app/library', 'My library')
-  await click('.app-mobile-header button')
-  await waitFor('!!document.querySelector("dialog[open]")')
-  await delay(250)
+  assert.equal(await evaluate("document.querySelector('.app-mobile-header .brand').pathname"), '/app')
+  async function openMobileMenu() {
+    await click('.mobile-menu-button')
+    await waitFor('document.querySelector("dialog[open]")?.getAnimations().every(a => a.playState === "finished")')
+  }
+  await openMobileMenu()
   await screenshot('phase42-mobile-navigation.png')
   for (let i = 0; i < 15; i++) { await key('Tab'); assert.equal(await evaluate('!!document.activeElement.closest("dialog")'), true) }
   await key('Escape')
   await waitFor('!document.querySelector("dialog[open]")')
-  assert.equal(await evaluate('document.activeElement.textContent'), 'Menu')
-  await click('.app-mobile-header button')
-  await click('dialog a[href="/app/planner"]')
+  assert.ok(await evaluate("document.activeElement.matches('.mobile-menu-button')"))
+  await openMobileMenu()
+  await click('dialog[open] .profile-control')
+  await press('Your profile')
+  await waitFor("location.pathname === '/app/settings' && location.hash === '#profile' && document.activeElement.id === 'profile' && !document.querySelector('dialog[open]')")
+  await openMobileMenu()
+  await click('dialog[open] a[href="/app/planner"]')
   await waitFor('document.querySelector("h1")?.textContent === "Study planner"')
   assert.equal(await evaluate('document.querySelector("dialog[open]")'), null)
   assert.equal(await evaluate('document.activeElement.id'), 'main-content')
-  await click('.app-mobile-header button')
+  await openMobileMenu()
   await viewport(1280)
   await waitFor('!document.querySelector("dialog[open]")')
   assert.notEqual(await evaluate('getComputedStyle(document.querySelector(".sidebar")).display'), 'none')
   assert.equal(await evaluate('document.querySelector(".sidebar a[aria-current=page]").textContent'), 'Study planner')
   pass('Mobile menu traps focus, closes with Escape/navigation/breakpoint changes, restores focus, and marks the active desktop route.')
 
-  await focus('.sidebar [aria-haspopup="menu"]'); await key('ArrowDown')
+  await focus('.sidebar .profile-control'); await key('ArrowDown')
   await waitFor('document.activeElement.getAttribute("role") === "menuitem"')
   assert.equal(await evaluate('(() => { const r=document.querySelector("[role=menu]").getBoundingClientRect(); return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight })()'), true)
-  assert.equal(await evaluate('document.activeElement.textContent'), 'Light')
-  await key('ArrowDown')
-  assert.equal(await evaluate('document.activeElement.textContent'), 'Dark')
-  await key('Enter')
+  assert.equal(await evaluate('document.activeElement.textContent'), 'Your profile')
+  await key('Escape')
+  await click('.sidebar a[href="/app/settings"]')
+  await waitFor("document.querySelector('select[name=theme]')")
+  await focus('select[name=theme]'); await key('End')
   await waitFor('document.documentElement.dataset.theme === "dark"')
   await screenshot('phase42-app-dark.png')
   assert.equal(await evaluate('localStorage.getItem("knowit-theme")'), 'dark')
   await command('Network.setBlockedURLs', { urls: ['*assets/index-*.js', '*/src/main.tsx*'] })
+  const beforeThemeReload = await evaluate('performance.timeOrigin')
   await command('Page.reload')
-  await waitFor('document.querySelector("#root") && document.documentElement.dataset.theme === "dark"')
+  await waitFor(`performance.timeOrigin !== ${beforeThemeReload} && document.querySelector("#root") && document.documentElement.dataset.theme === "dark"`)
   assert.equal(await evaluate('document.getElementById("root").childElementCount'), 0)
   assert.equal(await evaluate('document.documentElement.style.colorScheme'), 'dark')
   await command('Network.setBlockedURLs', { urls: [] })
@@ -783,22 +944,25 @@ try {
   await focus('input[type=checkbox]')
   await key(' ', 'Space')
   await waitFor('document.documentElement.dataset.motion === "system"')
-  await evaluate("(() => { const s=document.querySelector('select'); s.value='system'; s.dispatchEvent(new Event('change',{bubbles:true})) })()")
+  await select('select[name=theme]', 'system')
   await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] })
   await waitFor('document.documentElement.dataset.theme === "light"')
   await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] })
   await waitFor('document.documentElement.dataset.theme === "dark"')
-  await evaluate("(() => { const s=document.querySelector('select'); s.value='light'; s.dispatchEvent(new Event('change',{bubbles:true})) })()")
+  await select('select[name=theme]', 'light')
   await waitFor('document.documentElement.dataset.theme === "light"')
   await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] })
   assert.equal(await evaluate('document.documentElement.dataset.theme'), 'light')
+  await evaluate("void Object.defineProperty(window,'localStorage',{configurable:true,get(){throw new Error('Storage disabled for verification')}})")
+  await select('select[name=theme]', 'dark')
+  await waitFor('document.documentElement.dataset.theme === "dark"')
+  await select('select[name=theme]', 'light')
+  await waitFor('document.documentElement.dataset.theme === "light"')
   const injected = await command('Page.addScriptToEvaluateOnNewDocument', { source: "Object.defineProperty(window,'localStorage',{configurable:true,get(){throw new Error('Storage disabled for verification')}})" })
   await goto('/', 'Give your notes another life.')
   assert.equal(await evaluate('document.documentElement.dataset.theme'), 'dark')
-  await click('[aria-haspopup="menu"]'); await click('[role="menuitem"]')
-  await waitFor('document.documentElement.dataset.theme === "light"')
   await command('Page.removeScriptToEvaluateOnNewDocument', { identifier: injected.identifier })
-  pass('Theme menu/select, persisted pre-React theme, system changes, explicit overrides, and unavailable storage all work.')
+  pass('Settings-only theme selection, persisted pre-React theme, system changes, explicit overrides, and unavailable storage all work.')
   const constrained = await command('Page.addScriptToEvaluateOnNewDocument', { source: "Object.defineProperty(navigator,'deviceMemory',{configurable:true,value:2})" })
   await goto('/', 'Give your notes another life.')
   assert.ok(await evaluate("document.documentElement.hasAttribute('data-simple-scenery') && getComputedStyle(document.querySelector('.sky-far')).animationName === 'none'"))

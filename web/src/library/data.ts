@@ -51,9 +51,25 @@ export function useResource<T>(load:(owner:string)=>Promise<T>) {
   },[owner,load,attempt])
   const refresh=useCallback(()=>setAttempt(v=>v+1),[])
   const current=result?.owner===owner && result.load===load && result.attempt===attempt ? result : undefined
-  return {data:current?.data,error:current?.error,refresh}
+  function updateCurrent(change:(data:T)=>T){
+    setResult(old=>old?.data && old.owner===owner && old.attempt===attempt && old.load===load
+      ? {...old,data:change(old.data)} : old)
+  }
+  return {data:current?.data,error:current?.error,refresh,updateCurrent}
 }
 export async function library(owner:string) {
   const [items,groups]=await Promise.all([summaries(owner),folders(owner)])
   return {items,groups}
+}
+
+export function useLibrary(){
+  const resource=useResource(library)
+  function updateBook(book:Summary){
+    resource.updateCurrent(data=>({...data,items:data.items.map(item=>item.id===book.id?book:item)}))
+  }
+  return {...resource,updateBook}
+}
+
+export function quantity(value:number,label:string){
+  return value+' '+label+(value===1?'':'s')
 }

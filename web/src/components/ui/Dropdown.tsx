@@ -1,10 +1,13 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Icon } from '../Icon'
 import { Button } from './Button'
 
 type Action = { label: string; onSelect: () => void; disabled?: boolean }
 
 /** Action menu, not a replacement for a native form select. */
-export function Dropdown({ label, items, disabled = false, placement = 'bottom' }: { label: string; items: Action[]; disabled?: boolean; placement?: 'top' | 'bottom' }) {
+export function Dropdown({ label, items, disabled = false, placement = 'bottom', triggerClassName }: {
+  label: ReactNode; items: Action[]; disabled?: boolean; placement?: 'top' | 'bottom'; triggerClassName?: string
+}) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -43,13 +46,13 @@ export function Dropdown({ label, items, disabled = false, placement = 'bottom' 
   return <div className="relative inline-block" ref={root} onBlur={event => {
     if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
   }}>
-    <Button ref={trigger} variant="ghost" disabled={disabled} id={`${id}-trigger`} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}
+    <Button ref={trigger} variant="ghost" className={triggerClassName} disabled={disabled} id={`${id}-trigger`} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}
       onClick={() => { lastOnOpen.current = false; setOpen(!open) }}
       onKeyDown={event => {
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault(); lastOnOpen.current = event.key === 'ArrowUp'; setOpen(true)
         }
-      }}>{label}<span aria-hidden="true">⌄</span></Button>
+      }}>{label}<Icon name="down" size={16}/></Button>
     <div ref={menu} id={id} role={open ? 'menu' : undefined} hidden={!open} inert={!open} tabIndex={-1} aria-labelledby={open ? `${id}-trigger` : undefined} className="dropdown-menu" data-side={placement} onKeyDown={event => {
       const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'))
       const current = buttons.indexOf(document.activeElement as HTMLButtonElement)

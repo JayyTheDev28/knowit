@@ -1,0 +1,218 @@
+/* The navigation and the first stretch of sky share a horizon. */
+.public-header:has(+ main .landing), .landing {
+  --zenith:#e6dfff;
+  --plum:#b2a1f0;
+  --horizon:#ffccbe;
+  --moon:#fff9dc;
+  --cloud:#fff5e1;
+  --hill-far:#b09adc;
+  --hill-middle:#8d77c5;
+  --hill-shadow:#6450a5;
+  --hill-foot:#3c306b;
+  --trail:#fff8ea;
+  --sunlight:#ffefc6;
+  --sky-star:#fffcf5;
+}
+:root[data-theme=dark] :is(.public-header:has(+ main .landing), .landing) {
+  --zenith:#211b45;
+  --plum:#584298;
+  --horizon:#c87ca5;
+  --moon:#ffdfb4;
+  --cloud:#cd98dd;
+  --hill-far:#7254a1;
+  --hill-middle:#524084;
+  --hill-shadow:#352960;
+  --hill-foot:#201c42;
+  --trail:#ffe2bc;
+  --sunlight:#ffcb7a;
+}
+.public-header:has(+ main .landing) {
+  background:var(--zenith);
+  border-color:transparent;
+  box-shadow:none;
+}
+.public-header:has(+ main .landing) .container-width,.cover-content.container-width {max-width:88rem}
+.public-header:has(+ main .landing) .journal-nav {color:var(--cover-ink)}
+.cover {
+  position:relative;
+  isolation:isolate;
+  overflow:clip;
+  background:var(--zenith);
+}
+.cover-content {
+  position:relative;
+  display:grid;
+  grid-template-columns:48% minmax(0,1fr);
+  align-items:center;
+  padding-block:2rem 7.2rem;
+  min-height:clamp(39rem,79svh,51rem);
+}
+.cover-copy {color:var(--cover-ink);padding-bottom:3rem;z-index:1}
+.cover-copy h1 {
+  font-size:clamp(2.6rem,5.45vw,5rem);
+  font-weight:755;
+  letter-spacing:-.063em;
+  line-height:1.02;
+}
+.cover-copy h1 span {
+  display:block;
+  width:fit-content;
+  position:relative;
+  color:var(--primary);
+  font:italic bold 1.23em/1.03 Georgia,serif;
+  letter-spacing:-.065em;
+}
+.cover-copy h1 span::after {
+  content:'';
+  position:absolute;
+  inset:104% 2% auto 7%;
+  z-index:-1;
+  height:.18em;
+  border-radius:50%;
+  border-top:.053em solid #eea653;
+  transform:rotate(-1.2deg);
+}
+.cover-copy p {
+  max-width:24em;
+  margin-top:clamp(1.55rem,2.1vw,2rem);
+  color:var(--cover-copy);
+  font-size:clamp(1.08rem,1.55vw,1.3rem);
+  line-height:1.5;
+  text-wrap:pretty;
+}
+.cover-actions {margin-top:1.7rem;display:flex;align-items:center;flex-wrap:wrap;gap:.85rem}
+.cover-actions .btn {min-height:3.35rem;padding-inline:1.6rem;font-size:1rem}
+.cover-actions .btn-secondary {background:var(--panel);border-color:var(--line);box-shadow:0 3px var(--line)}
+.cover-actions .btn-secondary:hover {color:var(--primary)}
+.cover .motion-toggle {inset:auto clamp(1rem,3vw,3rem) 4.8rem auto}
+.cover .motion-toggle:hover {color:var(--primary);box-shadow:0 0 0 .3rem #ffffff45}
+
+/* Distant lights, mist and hills are separate planes behind the text. */
+.sky-cover {
+  background:
+    linear-gradient(180deg,var(--zenith),transparent 26%),
+    radial-gradient(ellipse at 18% 36%,var(--zenith) 13%,transparent 56%),
+    linear-gradient(176deg,var(--plum) 11%,var(--plum) 38%,var(--horizon) 71%,var(--hill-far));
+}
+.sky-cover .night-light {
+  background:radial-gradient(ellipse at 74% 42%,#ffe5c568,transparent 42%);
+  inset:-6%;
+}
+.sky-cover .aurora {inset:-7%;opacity:.7;mask-image:linear-gradient(100deg,#0002 30%,black 67%)}
+.sky-cover .ambient-stars {mask-image:linear-gradient(115deg,#0003 25%,black 60%)}
+.sky-cover .sky-far {inset:0 -4% 9%;opacity:.84;mask-image:linear-gradient(105deg,transparent 22%,black 53%)}
+.sky-cover .sky-near {inset:auto -3% 0;height:36%}
+.sky-cover .lantern-dust i {
+  position:absolute;
+  aspect-ratio:1;
+  background:var(--sunlight);
+  clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);
+}
+.lantern-dust i:nth-child(3n) {background:#fff}
+.sky-cover .lantern-dust i:nth-child(3n+2) {clip-path:none;border-radius:50%;scale:.32;box-shadow:0 0 14px 4px #ffedaa88}
+.valley-edge {pointer-events:none;position:absolute;inset:auto 0 -1px;width:100%;height:9%;fill:var(--surface);z-index:2}
+
+/* Keep the moon, book, artwork and stationery in the same coordinate space. */
+.storybook {position:relative;aspect-ratio:600/510;isolation:isolate;color:var(--trail)}
+.sky-disc {
+  position:absolute;
+  width:53%;
+  aspect-ratio:1;
+  right:14%;
+  top:2%;
+  border-radius:50%;
+  background:linear-gradient(150deg,var(--moon),#ffc394ae);
+  box-shadow:0 0 0 10px #fffcd71c,0 0 0 32px #ffeabc11,0 0 86px 10px #ffdfa944;
+}
+.star-trail,.school-supplies,.flying-volume,.open-book {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.school-supplies svg {position:absolute;overflow:visible}
+.paper-plane {left:3%;top:1%;width:25%;rotate:-7deg}
+.floating-cards {left:5%;top:34%;width:16%;rotate:-9deg}
+.sky-pencil {right:3%;top:29%;width:6.7%;rotate:31deg}
+.flying-volume {filter:drop-shadow(0 15px 9px #31174c38)}
+.cover-mascot {position:absolute;width:48%;left:26%;bottom:29.7%;pointer-events:auto}
+.cover-mascot .brand-hero {width:100%;margin:0}
+.reading-perch {
+  position:absolute;
+  left:12%;
+  bottom:7.2%;
+  width:clamp(7.2rem,11vw,10.5rem);
+  z-index:1;
+  filter:drop-shadow(0 6px 6px #33245560);
+}
+.reading-perch .mascot {display:block;width:75%;margin:0 auto -4%}
+.reading-perch>svg {display:block;position:relative;width:100%}
+@media(min-width:48rem) and (max-width:66rem) {
+  .cover-content {min-height:35rem}
+  .cover-copy {padding-bottom:2rem}
+  .cover-actions .btn {padding-inline:1.1rem;min-height:3rem;font-size:.93rem}
+  .sky-cover .sky-near {height:32%}
+  .cover-copy p {max-width:20em}
+}
+@media(max-width:47.99rem) {
+  .cover-content {
+    grid-template-columns:minmax(0,1fr);
+    padding-block:2rem 3rem;
+    gap:1.7rem;
+    min-height:0;
+    justify-items:center;
+  }
+  .cover-copy {text-align:center;padding-bottom:0}
+  .cover-copy h1 {font-size:clamp(2.35rem,10.2vw,3.7rem)}
+  .cover-copy h1 span {margin:auto}
+  .cover-copy p {max-width:22rem;margin:1.2rem auto 0;font-size:1rem;text-wrap:balance}
+  .cover-actions {justify-content:center;margin-top:1.2rem;gap:.6rem}
+  .cover-actions .btn {min-height:2.9rem;font-size:.9rem;padding-inline:.88rem}
+  .storybook {width:min(100%,26rem)}
+  .sky-cover {
+    background:linear-gradient(var(--zenith),color-mix(in srgb,var(--zenith) 85%,var(--plum)) 40%,var(--plum) 62%,var(--horizon) 86%);
+  }
+  .sky-cover .night-light {display:none}
+  .sky-cover .sky-far {top:39%;mask-image:none}
+  .sky-cover .sky-near {inset:auto -12% 0;height:20%}
+  .sky-cover .aurora {top:32%}
+  .sky-cover .lantern-dust {top:46%}
+  .valley-edge {height:5%}
+  .reading-perch {display:none}
+  .cover .motion-toggle {bottom:1.8rem;right:1rem}
+}
+@media(max-width:24rem) {
+  .public-header:has(+ main .landing) .container-width {gap:.2rem;padding-inline:.85rem}
+  .public-header:has(+ main .landing) .brand {font-size:1.4rem;gap:.3rem}
+  .public-header:has(+ main .landing) nav .btn {padding-inline:.42rem}
+}
+
+@media(prefers-reduced-motion:no-preference) {
+  :root:not([data-motion=reduced],[data-simple-scenery]) .cover-actions .btn:is(:hover,:focus-visible):not(:active) {
+    translate:0 -3px;
+    box-shadow:0 4px 0 var(--button-edge),0 10px 22px #37205833;
+  }
+  :root:not([data-motion=reduced],[data-simple-scenery]) .cover-actions .btn:hover svg {transform:rotate(-10deg) scale(1.12)}
+  :root:not([data-motion=reduced],[data-simple-scenery]) .sky-cover .aurora {animation:ribbon-drift 16s ease-in-out infinite alternate}
+}
+@media(min-width:48rem) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  :root:not([data-motion=reduced],[data-simple-scenery]) .cover {
+    .sky-far {animation:ridge-drift 14s ease-in-out infinite alternate-reverse}
+    .sky-near {animation:ridge-drift 19s ease-in-out infinite alternate}
+    .sky-disc {animation:disc-drift 10s ease-in-out infinite alternate}
+    .night-light,.school-supplies,.star-trail {transition:translate .55s var(--ease-soft)}
+    .night-light {translate:calc(var(--pointer-x,0)*4%) calc(var(--pointer-y,0)*5%)}
+    .lantern-dust i {animation:firefly 5.5s ease-in-out infinite alternate}
+    .star-trail {translate:calc(var(--pointer-x,0)*-9px) calc(var(--pointer-y,0)*-7px)}
+    .school-supplies {translate:calc(var(--pointer-x,0)*22px) calc(var(--pointer-y,0)*11px)}
+    .paper-plane {animation:glide 7s ease-in-out -2s infinite alternate}
+    .floating-cards {animation:drift-notes 5s ease-in-out -3s infinite alternate}
+    .sky-pencil {animation:drift-notes 4.3s ease-in-out infinite alternate-reverse}
+    .cover-mascot:hover .brand-hero {rotate:3deg}
+    .open-book {animation:book-bob 5s ease-in-out infinite alternate}
+    .brand-hero .brand-art {animation:mascot-settle var(--motion-mascot) var(--ease-soft) both,book-bob 5s ease-in-out infinite alternate}
+  }
+}
+@keyframes firefly {
+  from {transform:translate3d(-7px,12px,0) scale(.72);opacity:.4}
+  to {transform:translate3d(6px,-16px,0) scale(1.12);opacity:1}
+}
+@keyframes ribbon-drift {from {transform:translate(-3%,2%);opacity:.36} to {transform:translate(4%,-4%);opacity:.88}}
+@keyframes glide {from {transform:translate(-8px,12px) rotate(6deg)} to {transform:translate(19px,-12px) rotate(-6deg)}}
+@keyframes drift-notes {from {transform:translateY(-7px) rotate(-7deg)} to {transform:translateY(8px) rotate(6deg)}}
+@keyframes book-bob {from {translate:0 1px} to {translate:0 -11px}}

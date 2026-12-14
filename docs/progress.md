@@ -1,8 +1,24 @@
 # Knowit development progress
 
-Updated: 2026-12-02 (Asia/Shanghai).
+Updated: 2026-12-14 (Asia/Shanghai).
 
 ## Current scope
+
+### Phase 6.2 visual design and usability
+
+**Authenticated workspace awaiting visual approval.** The public landing page is approved. The [workspace gallery](workspace-review/index.html) compares 11 views using the same local fixture data in both themes at 1366 × 900 and 390 × 844. It includes updated tablet views at 768 × 900 and nine Chromium recordings. Shuffled choices can appear in different positions. The recordings use a cursor overlay and adjusted frame timing. All 110 screenshots and nine clips were opened in the local gallery.
+
+The desk links to unfinished sessions and recent results. Creation previews the title and folder on the notebook cover. The editor has a section and entry index, a picker for ten question types and notes, editable choices and pairs, a preview and a direct study link. Setup groups notebook selection, mode demonstrations and question settings. Matching connections show current choices, exam navigation shows recording status and completion separates grading from skips and self-ratings. Existing save, grading, access and tutorial completion mechanisms remain in use.
+
+Local Chromium checks covered creation and discard, autosave recovery, touch matching and card swipes, keyboard exam navigation, delayed feedback, bookmarks, results and session resumption. The cancellation test exposed a scroll lock after leaving an unfinished reviewer. The creation dialog now closes before the discard prompt opens. Both keeping and discarding the draft are covered. No hosted writes or deployment were performed. Physical devices, manual screen-reader checks, Safari and Firefox remain outstanding.
+
+#### Earlier visual passes
+
+The [matched comparison](phase-6.2-refinement.pdf) supersedes the [first review](phase-6.2-visual-review.pdf). Each pair uses identical saved local fixtures, selection, theme and viewport. The five views were captured in light and dark at 1366 × 900, 768 × 900 and 390 × 844. The sample biology session has four correct answers out of five. Populated layouts were also checked at 320 pixels.
+
+Review the Chromium recordings of [idle drift, pointer movement and mascot reactions](phase-6.2-scenery.gif), [navigation, folders and notebook opening](phase-6.2-library.gif), [study demonstrations](phase-6.2-study-modes.gif) and [session completion](phase-6.2-results.gif). Playback timing is adjusted for inspection. The slow-motion review caught a counter clock mismatch. After the fix, the sampled score increased from 0 to 80 without leaving that range.
+
+ESLint, TypeScript, production build, 17 unit tests and the local Chromium suite passed. Checks covered saved favorites, editor shortcuts, failed saves, mistake review, preview focus and reduced motion, tutorials, simulated authentication and admin access, and layouts from 320 to 1600 pixels. Vite still reports a bundle over 500 kB. Safari, Firefox, assistive technology and physical-device checks remain manual. No dependencies, database changes, deployment or Phase 7 work were included.
 
 ### Phase 6.1 onboarding and interactive tutorials
 

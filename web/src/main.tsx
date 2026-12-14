@@ -10,6 +10,14 @@ import './styles/journal.css'
 import './styles/interactions.css'
 import './styles/library.css'
 import './styles/study.css'
+import './styles/desk.css'
+import './styles/stationery.css'
+import './styles/practice.css'
+import './styles/workspace.css'
+import './styles/landing.css'
+import './styles/journal-demo.css'
+import './styles/workbench.css'
+import './styles/study-desk.css'
 
 const router = createBrowserRouter([{
   path: '*',

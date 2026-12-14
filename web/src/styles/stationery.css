@@ -1,0 +1,128 @@
+/* One ink family per subject, with a pale label and darker stitched cloth. */
+.scene-desk,[data-tone=iris] {--cloth:#b29aee;--ridge:#9174d4;--binding:#594197}
+[data-tone=leaf] {--cloth:#91d6be;--ridge:#56a48e;--binding:#286759}
+[data-tone=clay] {--cloth:#ffb391;--ridge:#da8061;--binding:#9a4651}
+[data-tone=lake] {--cloth:#8fc6ee;--ridge:#658fcd;--binding:#394d92}
+[data-tone] {--label:color-mix(in srgb,var(--cloth) 40%,#fffaf0);--thread:color-mix(in srgb,var(--binding) 65%,white)}
+:root[data-theme=dark] [data-tone] {--label:color-mix(in srgb,var(--cloth) 34%,#ffefd9)}
+:root[data-theme=dark] .scene-desk {--ridge:#936fbc;--binding:#463b80}
+.scene-desk.dashboard-scene {padding-block:1.55rem;background:linear-gradient(105deg,var(--panel),var(--primary-soft) 53%,color-mix(in srgb,var(--primary-soft),var(--cloth) 53%))}
+.scene-desk .scene-print {width:min(55%,37rem);opacity:.94;mask-image:linear-gradient(to right,transparent,black 40%)}
+.scene-desk .scene-drift {inset:-8px -18px -14px 0}
+.scene-desk .scene-copy {max-width:58%}
+.desk-totals,.desk-totals span,.desk-agenda nav,.desk-agenda nav a,.view-switch button,.shelf-filters summary,.book-actions a {
+  display:flex;align-items:center;gap:.42rem
+}
+.desk-totals,.desk-agenda nav {gap:.65rem 1.3rem;flex-wrap:wrap;margin-top:.9rem;font-size:.9rem;font-weight:600}
+.desk-totals svg,.desk-agenda nav a {color:var(--primary)}
+.desk-agenda nav a:hover {text-decoration:underline}
+.desk-overview {grid-template-columns:minmax(0,2.12fr) minmax(17rem,1fr);gap:clamp(1.5rem,2.6vw,2.4rem)}
+.desk-overview>section {container-type:inline-size;min-width:0}
+.desk-overview .reviewer-collection.grid {gap:1.4rem 1rem}
+.desk-agenda {min-width:0}
+.desk-overview .folder-shelf {margin-top:1rem;grid-template-columns:repeat(4,minmax(0,1fr))}
+.desk-overview .reviewer-collection.grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+.shelf-heading nav a {padding:.55rem .8rem;border-bottom:3px solid transparent}
+.shelf-heading nav [aria-current=page] {border-color:var(--primary)}
+.shelf-filters summary {list-style:none}
+.shelf-filters summary::-webkit-details-marker {display:none}
+.shelf-filters[open] summary,.shelf-filters summary:hover,.view-switch button:hover,.shelf-heading a:hover {color:var(--primary);background:var(--primary-soft)}
+
+/* The tab is cut into the back. Paper and the pocket hinge independently. */
+.folder-shelf {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,11rem),1fr));gap:1.4rem 1rem}
+.desk-folder {display:grid;position:relative;isolation:isolate;min-width:0;padding-top:2.05rem;color:#261f39;perspective:32rem}
+.desk-folder::before {content:'';position:absolute;inset:0 5px 2px;border-radius:10px;
+  background:linear-gradient(155deg,var(--ridge),var(--binding));
+  clip-path:polygon(0 0,40% 0,50% 12px,100% 12px,100% 100%,0 100%)}
+.folder-sheets,.folder-sheets::after {position:absolute;inset:1.15rem .85rem 1rem;background:#efe5d4;
+  border-radius:5px;box-shadow:0 -1px 3px #35244c40;transform:rotate(2deg);transform-origin:bottom}
+.folder-sheets::after {content:'';inset:4px 1px 0;transform:rotate(-4deg);
+  background:repeating-linear-gradient(#fffcf4 0 6px,#d8d4ea 6px 7px)}
+.folder-face {position:relative;transform-origin:bottom;transform:rotateX(-10deg);display:grid;align-content:end;
+  min-height:5.4rem;gap:.12rem;padding:1rem .85rem .8rem;overflow-wrap:anywhere;
+  background:linear-gradient(160deg,var(--label),var(--cloth) 73%);border-radius:10px 7px 10px 10px;
+  box-shadow:inset 0 2px #ffffffad,0 2px var(--ridge),0 5px 0 -1px var(--binding),0 10px 12px -6px #30234855}
+.folder-face::before {content:'';width:35%;height:4px;background:var(--binding);border-radius:10px;opacity:.65;margin-bottom:.45rem}
+.folder-face small {font-size:.82rem}
+.desk-folder[aria-current=page] {outline:2px solid var(--primary);outline-offset:6px;border-radius:9px}
+.desk-folder[aria-current=page] .folder-face {transform:rotateX(-24deg)}
+.desk-folder[aria-current=page] .folder-sheets {translate:0 -8px}
+.reviewer-collection.grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,13.5rem),1fr));gap:1.7rem 1.4rem}
+.reviewer-entry.notebook {position:relative;background:transparent;gap:1rem;border:0;padding:0;min-width:0}
+.book-cover {position:relative;display:grid;min-width:0;border-radius:6px 13px 10px 6px;perspective:46rem;
+  background:repeating-linear-gradient(0deg,#ecded2 0 1px,#fffaf0 1px 3px);
+  box-shadow:inset -1px 0 #a79886,0 3px #fffbec,0 4px #bcada2,0 6px #fffbec,0 8px var(--binding),0 16px 17px -7px #35244c59}
+.cloth {position:relative;isolation:isolate;overflow:hidden;border-radius:inherit;transform-origin:left;
+  display:flex;flex-direction:column;gap:.48rem;min-height:14.3rem;padding:1.25rem 1rem 5.2rem 1.85rem;
+  background:linear-gradient(165deg,var(--label),var(--cloth) 72%);color:#221d34;overflow-wrap:anywhere;
+  box-shadow:inset 0 1px 1px #ffffffd9,inset 0 -2px 1px #35244c55}
+.cloth::before {content:'';position:absolute;inset:0 auto 0 0;width:1.13rem;border-right:1px solid #38264160;
+  background:linear-gradient(90deg,#1e113659,#ffffff42 32%,transparent 50%,#26143852 74%,#ffffff5e 80%,transparent 94%),linear-gradient(90deg,var(--binding) 77%,transparent 77%)}
+.cloth::after {content:'';position:absolute;inset:0;z-index:-1;opacity:.16;background:repeating-linear-gradient(42deg,#fff 0 .65px,transparent 1px 3px)}
+.cloth .paper-landscape {position:absolute;z-index:-2;bottom:0;left:0;width:100%;height:5.8rem}
+.cloth small {padding-right:1.95rem;font-weight:650;color:inherit}
+.cloth span,.cloth small {font-size:.8rem;line-height:1.35}
+.notebook .cloth h2 {font:700 clamp(1.32rem,1.8vw,1.68rem)/1.08 Georgia,serif;letter-spacing:-.025em;flex:none}
+.book-ribbon {position:absolute;right:.6rem;top:-3px;display:grid;justify-items:center;padding:.66rem .5rem 1rem;min-width:44px;
+  cursor:pointer;background:var(--binding);color:white;clip-path:polygon(6% 0,94% 0,94% 100%,50% 81%,6% 100%)}
+.book-ribbon[aria-busy=true] {cursor:progress;opacity:.72}
+.book-ribbon[aria-pressed=true] {color:#ffe39b}
+.book-ribbon[aria-pressed=true] svg {fill:currentColor}
+.book-ribbon:is(:hover,:focus-visible) {color:#291a3c;background:#ffd069;box-shadow:inset 0 0 0 4px #291a3c}
+.book-details {min-width:0;display:grid;gap:.4rem;font-size:.88rem}
+.book-details small {font-size:.81rem}
+.book-actions {gap:.2rem;justify-content:space-between}
+.book-actions a,.book-actions .btn {padding:.5rem;min-height:40px;font-weight:620;font-size:.875rem;border-radius:.6rem;color:var(--primary)}
+.book-actions a[aria-label] {min-width:44px;min-height:44px;justify-content:center}
+.book-actions a:first-child {background:var(--primary-soft);padding-inline:.8rem}
+.book-actions a:hover,.book-actions a:focus-visible {background:var(--primary);color:var(--on-primary,white)}
+.reviewer-collection.list .notebook {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;border-bottom:1px solid var(--line);padding-bottom:1.5rem;gap:1.5rem}
+.list .cloth {min-height:7rem;padding-block:.65rem;padding-right:25%}
+.list .cloth .paper-landscape {left:auto;right:0;width:28%;mask-image:linear-gradient(90deg,transparent,black)}
+.list .book-ribbon {right:calc(50% + 1.25rem)}
+@media(min-width:41rem) and (max-width:55rem){
+  .folder-shelf {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:61rem){
+  .desk-overview {grid-template-columns:minmax(0,1fr)}
+  .desk-agenda {display:grid}
+  .scene-desk .scene-copy {max-width:78%}
+}
+@container (max-width:39rem) {
+  .desk-overview .reviewer-collection.grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container (max-width:36rem) {
+  .desk-overview .folder-shelf {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container (max-width:26rem) {
+  .desk-overview .reviewer-collection.grid {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:40rem){
+  .scene-desk .scene-copy {max-width:none}
+  .scene-desk .scene-print {width:42%;opacity:.6}
+  .desk-totals {gap:.4rem .7rem;font-size:.83rem}
+  .folder-shelf {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .reviewer-collection.list .notebook {grid-template-columns:minmax(0,1fr)}
+  .list .book-ribbon {right:.6rem}
+  .folder-face {padding-inline:.6rem}
+}
+@media(prefers-reduced-motion:no-preference){
+  :root:not([data-motion=reduced]) :is(.folder-face,.folder-sheets,.cloth,.book-ribbon) {transition:transform var(--motion-feedback) var(--ease-spring),translate var(--motion-feedback) var(--ease-spring)}
+  :root:not([data-motion=reduced]) .desk-folder {animation:unpack var(--motion-feedback) var(--ease-spring)}
+  :root:not([data-motion=reduced]) .desk-folder:is(:hover,:focus-visible,:active) .folder-face {transform:rotateX(-32deg)}
+  :root:not([data-motion=reduced]) .desk-folder:is(:hover,:focus-visible,:active) .folder-sheets {transform:rotate(5deg) translateY(-11px)}
+  :root:not([data-motion=reduced]) .book-cover:is(:hover,:focus-visible) .cloth {transform:rotateY(-14deg) skewY(-1deg)}
+  :root:not([data-motion=reduced]) .book-ribbon:hover {translate:0 5px}
+  :root:not([data-motion=reduced]) .book-ribbon[aria-pressed=true] svg {animation:selection-pop .45s var(--ease-spring)}
+  :root:not([data-motion=reduced]) .book-cover.turning .cloth {view-transition-name:turn-page}
+  ::view-transition-old(turn-page) {transform-origin:left;animation:open-cover .52s ease-in-out both}
+}
+@media(prefers-reduced-motion:reduce){
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*) {animation:none!important}
+}
+:root[data-motion=reduced]::view-transition-group(*),:root[data-motion=reduced]::view-transition-old(*),:root[data-motion=reduced]::view-transition-new(*) {animation:none!important}
+@keyframes unpack {from {opacity:.4;translate:0 12px;rotate:-3deg}}
+@keyframes open-cover {
+  55% {transform:perspective(42rem) rotateY(-53deg);opacity:1}
+  to {transform:perspective(42rem) rotateY(-105deg);opacity:0}
+}

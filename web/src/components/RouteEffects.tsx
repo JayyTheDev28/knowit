@@ -12,6 +12,7 @@ export function RouteEffects() {
       try { anchor = decodeURIComponent(anchor) } catch { /* Ignore malformed URL encoding. */ }
       const target = document.getElementById(anchor)
       target?.scrollIntoView()
+      if (target?.hasAttribute('tabindex')) target.focus({ preventScroll: true })
     } else if (previous.current !== pathname) {
       window.scrollTo(0, 0)
       const main = document.getElementById('main-content')
