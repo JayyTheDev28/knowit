@@ -45,29 +45,72 @@ export function pairs(value: Json) {
     definition: typeof v === 'object' && v && 'definition' in v ? String(v.definition ?? '') : '',
   })) : []
 }
-export function validate(q: Question): string {
-  if (!q.prompt.trim()) return 'Enter a prompt.'
-  if (q.format === 'true_false') return typeof q.answer === 'boolean' ? '' : 'Choose true or false.'
+export function questionIssue(q: Question): {field:string; message:string} | undefined {
+  const note=q.properties.kind==='study_note'
+  if (!q.prompt.trim()) return {field:'prompt',message:note?'Enter a note title.':q.format==='flashcard'?'Fill in the front of the card.':'Enter a prompt.'}
+  if (q.format === 'true_false') return typeof q.answer === 'boolean' ? undefined : {field:'answer',message:'Choose true or false.'}
   if (q.format === 'matching') {
     const rows = pairs(q.answer)
-    return rows.length >= 2 && rows.every(v => v.term.trim() && v.definition.trim()) &&
-      new Set(rows.map(v => v.term.trim())).size === rows.length ? '' : 'Enter at least two complete pairs with different terms.'
+    const seen=new Set<string>()
+    for (const [i,row] of rows.entries()) {
+      if (!row.term.trim() || seen.has(row.term.trim())) return {field:'term-'+i,message:'Give pair '+(i+1)+' a unique term.'}
+      if (!row.definition.trim()) return {field:'definition-'+i,message:'Add a definition for pair '+(i+1)+'.'}
+      seen.add(row.term.trim())
+    }
+    if(rows.length<2)return {field:'add-pair',message:'Add at least two matching pairs.'}
+    return
   }
   if (q.format === 'multiple_choice' || q.format === 'multiple_select') {
     const opts = strings(q.properties.options)
-    if (opts.length < 2 || opts.some(v => !v.trim()) || new Set(opts.map(v => v.trim())).size !== opts.length) return 'Enter at least two different, nonempty choices.'
+    if(opts.length<2)return {field:'add-choice',message:'Add at least two choices.'}
+    const seen=new Set<string>()
+    for(const [i,option] of opts.entries()){
+      if(!option.trim() || seen.has(option.trim()))return {field:'choice-'+i,message:'Give choice '+(i+1)+' a unique, nonempty answer.'}
+      seen.add(option.trim())
+    }
     const correct = q.format === 'multiple_select' ? strings(q.answer) : [q.answer]
-    return correct.length && correct.every(v => typeof v === 'string' && opts.includes(v)) ? '' : 'Select the correct answer.'
+    if(!correct.length || !correct.every(v => typeof v === 'string' && opts.includes(v)))return {field:'correct-choice',message:'Select the correct answer.'}
+    return
   }
   if (['enumeration','sequencing','fill_in_the_blanks'].includes(q.format)) {
     const answers = strings(q.answer)
-    if (!answers.length || answers.some(v => !v.trim())) return 'Enter a response on each line.'
-    if (q.format === 'sequencing' && answers.length < 2) return 'Enter at least two ordered steps.'
-    if (q.format === 'fill_in_the_blanks' && q.prompt.split('___').length - 1 !== answers.length) return 'Use one ___ marker per answer.'
-    return ''
+    if (!answers.length || answers.some(v => !v.trim())) return {field:'answer',message:'Enter a response on each line and remove empty lines.'}
+    if (q.format === 'sequencing' && answers.length < 2) return {field:'answer',message:'Enter at least two ordered steps.'}
+    if (q.format === 'fill_in_the_blanks' && q.prompt.split('___').length - 1 !== answers.length) return {field:'prompt',message:'Use one ___ marker per answer.'}
+    return
   }
-  if (q.format === 'image_identification' && !/^https:\/\/[^\s]+$/i.test(String(q.properties.image_url ?? ''))) return 'Enter an HTTPS image URL.'
-  return typeof q.answer === 'string' && q.answer.trim() ? '' : 'Enter an answer.'
+  if (q.format === 'image_identification' && !/^https:\/\/[^\s]+$/i.test(String(q.properties.image_url ?? ''))) return {field:'image',message:'Enter an HTTPS image URL.'}
+  if(typeof q.answer !== 'string' || !q.answer.trim())return {field:'answer',message:note?'Enter the note body.':q.format==='flashcard'?'Fill in the back of the card.':'Enter an answer.'}
+}
+export function validate(q: Question): string {
+  return questionIssue(q)?.message ?? ''
+}
+
+// The RPC replaces the entire document. Omitting a saved row would delete it.
+// Retain its last confirmed contents until the incomplete edit is ready.
+export function saveSnapshot(draft: Material, baseline: Material): Material | null {
+  if (draft === baseline) return null
+  const previousSections = new Map(baseline.sections.map(s => [s.id,s]))
+  const previousQuestions = new Map(baseline.questions.map(q => [q.id,q]))
+  const sections = draft.sections.flatMap(s => s.title.trim() ? s : previousSections.get(s.id) ?? [])
+  const ids = new Set(sections.map(s => s.id))
+  const questions = draft.questions.flatMap(q => {
+    if ((!q.section_id || ids.has(q.section_id)) && !validate(q)) return q
+    const saved = previousQuestions.get(q.id)
+    if (!saved) return []
+    // A deleted section moves even unfinished entries to Unsectioned.
+    return saved.section_id && !ids.has(saved.section_id) ? {...saved,section_id:null} : saved
+  })
+  const title = draft.title.trim() ? draft.title : baseline.title
+  // Editor updates are immutable. Compare row references so a partial save
+  // cannot trigger another write for the same unfinished draft.
+  const matches = (doc: Material) => title === doc.title &&
+    sections.length === doc.sections.length && sections.every((s,i) => s === doc.sections[i]) &&
+    questions.length === doc.questions.length && questions.every((q,i) => q === doc.questions[i])
+  if (matches(draft)) return draft
+  if (matches(baseline) && draft.description === baseline.description && draft.folder_id === baseline.folder_id &&
+      draft.tags === baseline.tags && draft.archived_at === baseline.archived_at && draft.is_favorite === baseline.is_favorite) return null
+  return {...draft,title,sections,questions}
 }
 export function copyMaterial(original: Material): Material {
   const sections = new Map(original.sections.map(s => [s.id, newKey()]))

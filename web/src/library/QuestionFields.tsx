@@ -8,9 +8,9 @@ export function QuestionFields({q,change}:{q:Question;change:(q:Question)=>void}
   const options=strings(q.properties.options)
   const matches=pairs(q.answer)
   return <div className="editor-fields entry-paper" data-format={q.properties.kind==='study_note'?'note':q.format} data-note={q.properties.kind==='study_note'}>
-    <Textarea label={q.properties.kind==='study_note'?'Note title':q.format==='flashcard'?'Front of card':'Prompt'} value={q.prompt} onChange={e=>patch({prompt:e.target.value})} hint={q.format==='fill_in_the_blanks'?'Mark each blank with three underscores (___).':undefined}/>
-    {q.format==='image_identification' && <Input label="Image URL" type="url" value={String(q.properties.image_url ?? '')} onChange={e=>props({image_url:e.target.value})}/>}
-    {q.format==='true_false' ? <Select label="Correct answer" value={String(q.answer)} onChange={e=>patch({answer:e.target.value==='true'})}><option value="true">True</option><option value="false">False</option></Select>
+    <Textarea name="prompt" label={q.properties.kind==='study_note'?'Note title':q.format==='flashcard'?'Front of card':'Prompt'} value={q.prompt} onChange={e=>patch({prompt:e.target.value})} hint={q.format==='fill_in_the_blanks'?'Mark each blank with three underscores (___).':undefined}/>
+    {q.format==='image_identification' && <Input name="image" label="Image URL" type="url" value={String(q.properties.image_url ?? '')} onChange={e=>props({image_url:e.target.value})}/>}
+    {q.format==='true_false' ? <Select name="answer" label="Correct answer" value={String(q.answer)} onChange={e=>patch({answer:e.target.value==='true'})}><option value="true">True</option><option value="false">False</option></Select>
     : q.format==='multiple_choice' || q.format==='multiple_select' ? <>
       <fieldset className="option-editor"><legend>{q.format==='multiple_choice'?'Mark one correct answer':'Mark all correct answers'}</legend>
         {options.map((value,i)=>{
@@ -26,18 +26,18 @@ export function QuestionFields({q,change}:{q:Question;change:(q:Question)=>void}
             <input type={multiple?'checkbox':'radio'} aria-label={'Mark choice '+(i+1)+' correct'}
               name="correct-choice" disabled={!value.trim()} checked={!!value && correct}
               onChange={e=>patch({answer:multiple?(e.target.checked?[...strings(q.answer),value]:strings(q.answer).filter(a=>a!==value)):value})}/>
-            <input className="control" aria-label={'Choice '+(i+1)} placeholder={'Choice '+(i+1)} value={value} onChange={e=>replaceOption(e.target.value)}/>
+            <input name={'choice-'+i} className="control" aria-label={'Choice '+(i+1)} placeholder={'Choice '+(i+1)} value={value} onChange={e=>replaceOption(e.target.value)}/>
             <Button variant="ghost" disabled={options.length<=2} aria-label={'Remove choice '+(i+1)} onClick={()=>replaceOption(null)}>×</Button>
           </div>
         })}
-        <Button variant="ghost" onClick={()=>props({options:[...options,'']})}>Add choice</Button>
+        <Button name="add-choice" variant="ghost" onClick={()=>props({options:[...options,'']})}>Add choice</Button>
       </fieldset>
     </> : q.format==='matching'? <fieldset className="editor-fields edit-pairs"><legend>Matching pairs</legend>
-      {matches.map((row,i)=><div className="pair-row" key={i}>{(['term','definition'] as const).map(field=><Input key={field} label={field==='term'?'Term '+(i+1):'Definition '+(i+1)} value={row[field]}
+      {matches.map((row,i)=><div className="pair-row" key={i}>{(['term','definition'] as const).map(field=><Input key={field} name={field+'-'+i} label={field==='term'?'Term '+(i+1):'Definition '+(i+1)} value={row[field]}
         onChange={e=>patch({answer:matches.map((r,j)=>j===i?{...r,[field]:e.target.value}:r)})}/>)}<Button variant="ghost" onClick={()=>patch({answer:matches.filter((_,j)=>j!==i)})}>Remove pair</Button></div>)}
-      <Button variant="secondary" onClick={()=>patch({answer:[...matches,{term:'',definition:''}]})}>Add pair</Button></fieldset>
-    : ['enumeration','sequencing','fill_in_the_blanks'].includes(q.format)? <Textarea label={q.format==='sequencing'?'Steps in order':q.format==='enumeration'?'Expected items':'Answers in blank order'} hint="One per line." value={strings(q.answer).join('\n')} onChange={e=>patch({answer:e.target.value.split('\n')})}/>
-    : <Textarea label={q.properties.kind==='study_note'?'Note body':q.format==='flashcard'?'Back of card':'Answer'} value={typeof q.answer==='string'?q.answer:''} onChange={e=>patch({answer:e.target.value})}/>}
+      <Button name="add-pair" variant="secondary" onClick={()=>patch({answer:[...matches,{term:'',definition:''}]})}>Add pair</Button></fieldset>
+    : ['enumeration','sequencing','fill_in_the_blanks'].includes(q.format)? <Textarea name="answer" label={q.format==='sequencing'?'Steps in order':q.format==='enumeration'?'Expected items':'Answers in blank order'} hint="One per line." value={strings(q.answer).join('\n')} onChange={e=>patch({answer:e.target.value.split('\n')})}/>
+    : <Textarea name="answer" label={q.properties.kind==='study_note'?'Note body':q.format==='flashcard'?'Back of card':'Answer'} value={typeof q.answer==='string'?q.answer:''} onChange={e=>patch({answer:e.target.value})}/>}
     {q.format==='identification' && <details><summary>Accepted alternatives</summary><Textarea label="Alternate answers" hint="One per line." value={strings(q.properties.alternate_answers).join('\n')} onChange={e=>props({alternate_answers:e.target.value.split('\n')})}/></details>}
     <details><summary>Hints, explanations and notes</summary><div className="editor-fields">
       <Input label="Hint" value={q.hint} onChange={e=>patch({hint:e.target.value})}/>

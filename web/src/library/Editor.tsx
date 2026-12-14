@@ -10,7 +10,7 @@ import { Button } from '../components/ui/Button'
 import { Input, Select, Textarea, Checkbox } from '../components/ui/Fields'
 import { Dialog } from '../components/ui/Dialog'
 import { message, persist, type Folder } from './data'
-import { entryFormats, entryLabel, newKey, newQuestion, validate, type Material, type Question, type EntryFormat } from './material'
+import { entryFormats, entryLabel, newKey, newQuestion, questionIssue, saveSnapshot, validate, type Material, type Question, type EntryFormat } from './material'
 import { QuestionFields, QuestionPreview } from './QuestionFields'
 import { QuestionJump } from '../components/QuestionJump'
 
@@ -46,9 +46,12 @@ export function Editor({initial,groups}:{initial:Material;groups:Folder[]}) {
   const pending=useRef<{snapshot:Material;key:string}|null>(null)
   const dirty=draft!==baseline
   const blocker=useBlocker(dirty)
+  const ready=useMemo(()=>saveSnapshot(draft,baseline),[draft,baseline])
   const index=ordered.findIndex(q=>validate(q))
   const unnamed=draft.sections.find(s=>!s.title.trim())
-  const problem=!draft.title.trim()?'Enter a reviewer title.':unnamed?'Name each section.':index>=0?'Question '+(index+1)+': '+validate(ordered[index]):''
+  const issue=index<0?undefined:questionIssue(ordered[index])
+  const problem=!draft.title.trim()?'Enter a reviewer title.':unnamed?'Enter a section title.':issue?'Question '+(index+1)+': '+issue.message:''
+  const unfinished=dirty && !!problem && ready!==draft
   useEffect(()=>{
     if(!dirty)return
     const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue=''}
@@ -56,11 +59,12 @@ export function Editor({initial,groups}:{initial:Material;groups:Folder[]}) {
     return ()=>window.removeEventListener('beforeunload',warn)
   },[dirty])
   const save=useCallback(async ()=>{
-      if(!dirty || problem || busy || flight.current)return
+      if(!dirty || busy || flight.current)return
+      const operation=pending.current ?? (ready && {snapshot:ready,key:crypto.randomUUID()})
+      if(!operation)return
       setError('')
       flight.current=true;setBusy(true)
       const resolve=(id:string)=>aliases.current.get(id) ?? id
-      const operation=pending.current ?? {snapshot:draft,key:crypto.randomUUID()}
       pending.current=operation
       const snapshot=operation.snapshot
       try {
@@ -85,12 +89,12 @@ export function Editor({initial,groups}:{initial:Material;groups:Folder[]}) {
         setError(message(e))
       }
       finally {flight.current=false;setBusy(false)}
-  },[draft,baseline,dirty,problem,busy])
+  },[ready,baseline,dirty,busy])
   useEffect(()=>{
-    if(!dirty || problem || busy || error)return
+    if(!ready || busy || error)return
     const timer=setTimeout(save,700)
     return ()=>clearTimeout(timer)
-  },[save,dirty,problem,busy,error])
+  },[save,ready,busy,error])
   const questions=bySection.get(section) ?? []
   const question=questions.find(q=>q.id===selected) ?? questions[0]
   const position=ordered.indexOf(question)
@@ -126,8 +130,16 @@ export function Editor({initial,groups}:{initial:Material;groups:Folder[]}) {
     if(missingTitle)setMode('info')
     else if(unnamed){setMode('content');openSection(unnamed.id);setRenaming(unnamed.id)}
     else visit(ordered[index])
-    const field=missingTitle?'.editor-pane input':unnamed?'.section-name input':'.entry-paper textarea'
-    requestAnimationFrame(()=>document.querySelector<HTMLElement>(field)?.focus())
+    const field=missingTitle?'.editor-pane input':unnamed?'.section-name input':`.entry-paper [name="${issue?.field}"]`
+    requestAnimationFrame(()=>{
+      const control=document.querySelector<HTMLElement>(field)
+      control?.focus({preventScroll:true})
+      control?.scrollIntoView({block:'center'})
+    })
+  }
+  function saveNow(){
+    if(!ready && !pending.current && unfinished)findProblem()
+    else void save()
   }
   function update(q:Question){setDraft(d=>({...d,questions:d.questions.map(old=>old.id===q.id?q:old)}))}
   function reorder(kind:'questions'|'sections',id:string,delta:number) {
@@ -158,13 +170,20 @@ export function Editor({initial,groups}:{initial:Material;groups:Folder[]}) {
     </div>
     <div className="material-tools"><nav aria-label="Editor view">{(['info','content','preview'] as const).map(m=><Button id={'editor-'+m} key={m} variant={mode===m?'secondary':'ghost'} aria-pressed={mode===m} onClick={()=>{setMode(m);if(m==='preview')tutorialAction('preview-open')}}><Icon name={m==='info'?'settings':m==='preview'?'eye':'book'}/>{{info:'Details',content:'Sections & questions',preview:'Preview'}[m]}</Button>)}</nav>
     <div className="editor-save">
-      <span className="save-status" data-state={error?'error':dirty||busy?'pending':'saved'} role="status">{busy?'Saving…':error?'Save failed':dirty?'Unsaved changes':'Saved'}</span>
-      <Button disabled={!dirty || !!problem} loading={busy} loadingLabel="Saving…" onClick={save}>
+      <span className="save-status" data-state={busy?'pending':error?'error':unfinished?'incomplete':dirty?'dirty':'saved'} role="status">
+        {busy?'Saving…':error?'Save failed':unfinished?'Incomplete draft':dirty?'Unsaved changes':'Saved'}
+      </span>
+      <Button disabled={!dirty} loading={busy} loadingLabel="Saving…" onClick={saveNow} aria-describedby={unfinished?'save-problem':undefined}>
         <Icon name="save" size={17}/>{error?'Retry save':'Save'}
       </Button>
     </div></div>
     {error && <div role="alert">{error} <Button variant="ghost" onClick={()=>window.location.reload()}>Reopen saved version</Button></div>}
-    {dirty && problem && <p className="field-hint">{problem} <button type="button" className="text-link" onClick={findProblem}>Go to issue</button></p>}
+    {unfinished && <div className="save-problem" id="save-problem">
+      <div role="status"><strong>{problem}</strong>
+        <p>{!ready && !busy && !error?'All other changes are saved. ':''}Unfinished edits are only in this tab.</p>
+      </div>
+      <Button variant="secondary" onClick={findProblem}>Go to issue</Button>
+    </div>}
     {mode==='info'?<section className="editor-fields editor-pane"><Input label="Reviewer title" maxLength={200} value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})}/>
       <Textarea label="Description" value={draft.description} onChange={e=>setDraft({...draft,description:e.target.value})}/>
       <Select label="Folder" value={draft.folder_id ?? ''} onChange={e=>setDraft({...draft,folder_id:e.target.value || null})}><option value="">Unfiled</option>{groups.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</Select>
@@ -221,6 +240,7 @@ export function Editor({initial,groups}:{initial:Material;groups:Folder[]}) {
             {ordered.length>1 && <Button variant="secondary" aria-label="Next question" disabled={position===ordered.length-1} onClick={()=>visit(ordered[position+1])}><span>Next</span><Icon name="next" size={16}/></Button>}
           </nav>
         </div>
+        {dirty && validate(question) && <p className="field-error">{validate(question)}</p>}
         <QuestionFields key={question.id} q={question} change={update}/>
         <Select label="Move question to section" value={section ?? ''} onChange={e=>{const dest=e.target.value || null;update({...question,section_id:dest});openSection(dest,question)}}><option value="">Unsectioned</option>{draft.sections.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</Select>
         <div className="material-actions entry-tools"><Button variant="secondary" disabled={questions[0]===question} onClick={()=>reorder('questions',question.id,-1)}><Icon name="down" />Move up</Button><Button variant="secondary" disabled={questions.at(-1)===question} onClick={()=>reorder('questions',question.id,1)}><Icon name="down"/>Move down</Button>

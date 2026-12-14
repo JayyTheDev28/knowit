@@ -140,6 +140,14 @@
 .editor-desk .editor-pane[data-view=preview] {background:var(--paper);border-left-color:var(--primary)}
 .editor-save {display:flex;gap:.75rem;align-items:center;margin-inline-start:auto;font-size:.88rem}
 .editor-save .btn {padding-inline:.85rem;min-width:6rem}
+.save-status[data-state=incomplete] {color:var(--warm-ink)}
+.save-problem {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;
+  padding:.75rem 1rem;border-left:3px solid currentColor;border-radius:.6rem;
+  background:var(--warm-surface);color:var(--warm-ink);font-size:.9rem;
+}
+.save-problem p {margin-top:.15rem}
+.save-problem .btn {padding-inline:.85rem}
 .section-name {flex-wrap:wrap}
 .section-name h2 {min-width:0;flex:1 1 8rem}
 .section-name .btn {padding-inline:.75rem}
