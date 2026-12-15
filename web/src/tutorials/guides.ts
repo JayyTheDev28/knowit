@@ -52,7 +52,7 @@ for (const [key,label] of Object.entries(entryFormats)) {
     step(editor, formatControl, 'In the illustrated picker, choose '+label+' and choose Add question. '+formatHints[key as EntryFormat]+' The guide advances when your entry saves.', 'entry-'+key),
   ])
 }
-const modeHints: Record<Mode,string> = {
+const modeHints: Record<Exclude<Mode,'smart_learn'>,string> = {
   flashcards: 'Recall the answer, reveal the back, then rate how easily you remembered it.',
   quiz: 'Enter or choose an answer and submit it to see your feedback.',
   matching: 'Choose a term, then a definition. Change a pair by selecting the term again. Submit when every term has a match.',
@@ -62,11 +62,12 @@ const modeHints: Record<Mode,string> = {
   mistake_review: 'Try the missed question again and submit your new response.',
 }
 for (const [key,label] of Object.entries(modes)) {
+  if(key==='smart_learn')continue
   const mistake = key==='mistake_review'
   register('mode-'+key, label, 'Study modes', [
     mistake ? step(session, '#retry-mistakes', 'Open results from a session with incorrect graded answers. Choose Retry incorrect answers.', 'start-'+key)
       : step(study, '#study-mode', 'Choose a notebook, then select '+label+' and start your session.', 'start-'+key),
-    step(session, '.practice-sheet', modeHints[key as Mode], 'response-'+key),
+    step(session, '.practice-sheet', modeHints[key as keyof typeof modeHints], 'response-'+key),
   ])
 }
 register('results','Read your results','Study modes',[
@@ -81,6 +82,28 @@ register('admin','Explore administration','Administration',[
   ...[['','Read the platform totals on Overview.'],['/users','Review the account directory and its status filters.'],['/announcements','Find platform notices and their publication status.'],['/resources','Inspect the available usage measurements.'],['/activity','Read the activity history for administrative changes.'],['/settings','Review maintenance and feature controls. You can finish without changing a setting.']].map(([suffix,text])=>step('/admin'+suffix,title,text)),
 ])
 
+const review='/app/review'
+register('mode-smart_learn','Smart Learn','Study modes',[
+  step(review,'#queue-filters','Pick Recommended to practice overdue questions first, then today’s reviews and new material. Needs practice includes early reviews after misses, hints or Hard ratings.', 'choose-focus'),
+  step(review,'#review-mastery','Each color counts questions at one stage. Spaced recall builds toward Mastered. A miss brings a question back sooner, even after mastery.'),
+  step(review,'.review-plan','Choose a reviewer, section and length. Start review to practice the selection.', 'start-smart_learn'),
+  step(session,'.practice-sheet','Answer or rate one question. Strong recall spaces reviews further apart. A hint shortens the next interval.', 'response-smart_learn'),
+])
+register('recall-ratings','Recall ratings','Study modes',[
+  step(session,'#study-reveal','Open a flashcard and reveal the answer after trying to recall it.', 'reveal-card'),
+  step(session,'#recall-rating','Choose Again if you missed it, Hard if you struggled, Good for steady recall or Easy if effortless. This is a self-assessment.', 'rate-card'),
+])
+const analytics='/app/progress',gallery='/app/achievements'
+register('insights','Read your progress','Study modes',[
+  step(analytics,'#report-filters','Change the date range or choose a reviewer to explore your study history.','filter-report'),
+  step(analytics,'#activity-plot','Focus a bar to see attempts and accuracy. Only graded answers count toward accuracy. Compare weeks with Weekly.'),
+  step(analytics,'#stage-plot','Select a stage to inspect your current question count. Mastery changes with recall, even after a strong result.','inspect-stage'),
+  step(analytics,'#study-calendar','Pick a date to inspect your practice. An answer or self-rating counts as study. Days follow UTC.','inspect-day'),
+])
+register('collection','Explore achievements','Study modes',[
+  step(gallery,'#collection-filters','Choose All to see earned pieces and milestones still to discover.','filter-collection'),
+  step(gallery,'#award-shelves','Open a collectible to see its requirement. Progress comes from recorded activity.','open-award'),
+])
 export function onPath(stepPath:string, pathname:string) {
   return stepPath===editor ? /^\/app\/reviewers\/[^/]+$/.test(pathname) && pathname!==create : pathname===stepPath
 }

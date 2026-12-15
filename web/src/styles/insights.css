@@ -1,0 +1,162 @@
+/* Personal journal. Keep labels on the paper and reserve saturated ink for the data. */
+.insights {font-variant-numeric:tabular-nums;--trend:#12725f;--column:#9470d4;line-height:1.4}
+[data-theme=dark] .insights {--trend:#80dfc7;--column:#9876d1}
+.insights h2 {font-size:1.18rem;font-weight:650}
+.insights small,.insights dt,.insights time {color:var(--muted);font-size:.86rem}
+.insights button {cursor:pointer;transition:color var(--motion-hover),background var(--motion-hover)}
+.insights button:disabled {cursor:default}
+.insights .study-title {align-items:center}
+.insights>.material-tools {margin-bottom:1.25rem}
+#report-filters {display:grid;grid-template-columns:1fr 1.3fr;gap:.75rem;width:min(100%,24rem)}
+#report-filters .field,#report-filters select {min-width:0}
+.study-stats {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem}
+.study-stats dd {font-size:1.75rem;font-weight:650;line-height:1.32}
+.report-stats {padding:1rem 0 1.25rem;border-block:1px solid var(--line)}
+.report-stats>div+div {padding-left:1.25rem;border-left:1px solid var(--line)}
+.report-spread {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(19rem,1fr);gap:clamp(1.25rem,3vw,3rem)}
+.report-spread>div {min-width:0}
+.report-spread section {padding-block:1.5rem;display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem}
+.report-spread section+section {border-top:1px solid var(--line)}
+.report-spread header,.plot-caption,.plot-scale,.plot-key,.calendar-key,.stage-list button,.compare-rows>div {display:flex;gap:.5rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.plot-toggle,.plot-nav {display:flex;align-items:center}
+.plot-toggle {padding:.25rem;background:var(--subtle);border-radius:.75rem}
+.plot-toggle button,.plot-nav button {font-size:.875rem;min-height:2.25rem;font-weight:600;padding:.25rem .75rem;border-radius:.5rem}
+.plot-toggle button:hover,.plot-nav button:enabled:hover,.stage-list button:hover {background:var(--primary-soft);color:var(--primary)}
+.plot-toggle [aria-pressed=true] {color:var(--primary);background:var(--panel);box-shadow:0 1px 3px #21153733}
+.plot-nav button {font-size:1.38rem;min-width:2.25rem;padding:0;color:var(--primary)}
+.plot-nav button:disabled {opacity:.4}
+.plot-key {justify-content:flex-start;gap:.5rem 1.25rem;color:var(--muted);font-size:.86rem}
+.plot-key span::before {content:"";display:inline-block;width:.75rem;height:.75rem;border-radius:3px;background:var(--column);margin-right:.5rem}
+.plot-key span+span::before {background:var(--trend);border-radius:50%}
+.plot-scale,.plot-caption {font-size:.82rem;color:var(--muted)}
+.plot {display:flex;position:relative;height:12rem;margin-block:-.5rem;border-block:1px solid var(--line);
+  background:repeating-linear-gradient(to bottom,transparent 0 calc(25% - 1px),var(--line) calc(25% - 1px) 25%)}
+.plot svg {position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;color:var(--trend)}
+.plot button {flex:1;position:relative;display:flex;align-items:flex-end;justify-content:center;border-radius:.4rem}
+.plot button[aria-pressed=true] {background:color-mix(in srgb,var(--primary) 10%,transparent)}
+.plot button>span:first-child {width:min(60%,3rem);border-radius:.45rem .45rem 0 0;background:var(--column);transform-origin:bottom}
+.plot button[aria-pressed=true]>span:first-child {background:var(--primary)}
+.point-tip {position:absolute;display:none;z-index:3;bottom:calc(100% + .5rem);padding:.5rem .75rem;white-space:nowrap;
+  font-size:.8rem;text-align:left;pointer-events:none;color:var(--panel);background:var(--ink);border-radius:.55rem}
+.point-tip[data-side=left] {left:0}
+.point-tip[data-side=right] {right:0}
+.plot button:is(:hover,:focus-visible) .point-tip {display:block}
+.plot i {position:absolute;left:50%;translate:-50% -50%;z-index:2;border:2px solid var(--surface);width:.8rem;height:.8rem;background:var(--trend);border-radius:50%}
+.plot button[aria-pressed=true] i {box-shadow:0 0 0 2px var(--trend)}
+.insights output {background:var(--paper);padding:.625rem .75rem;border-left:3px solid var(--primary);border-radius:.25rem;font-weight:600;font-size:.91rem}
+.stage-wheel {position:relative;place-self:center;width:10.75rem;aspect-ratio:1}
+.stage-wheel svg {width:100%;height:100%}
+.stage-wheel circle[data-stage] {stroke:var(--stage);transition:stroke-width var(--motion-hover)}
+.stage-wheel div {position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:.875rem}
+.stage-wheel strong {font-size:1.85rem}
+.stage-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem}
+.stage-list button {padding:.45rem .5rem;border-radius:.55rem;font-size:.87rem;gap:.25rem}
+.stage-list button[aria-pressed=true] {background:var(--primary-soft);color:var(--primary)}
+.calendar-days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:4px}
+.calendar-days button,.calendar-key span {border-radius:.4rem;font-size:.82rem;min-height:2.25rem}
+.insights [data-level="0"] {background:var(--subtle)}
+.insights [data-level="1"] {background:#ded2f7;color:#36235d}
+.insights [data-level="2"] {background:#b89aea;color:#24183d}
+.insights [data-level="3"] {background:#7750bd;color:white}
+.insights [data-level="4"] {background:#4c2687;color:white}
+.calendar-days button:disabled {background:transparent;color:var(--muted);opacity:.45}
+.calendar-days button[aria-pressed=true] {outline:2px solid var(--primary);outline-offset:1px}
+.calendar-key span {display:grid;place-items:center;min-height:1.65rem;flex:1}
+.study-calendar .study-stats {grid-template-columns:1fr 1fr;gap:.5rem}
+.study-calendar .study-stats>div {display:flex;align-items:center;gap:.5rem}
+.study-calendar dd {font-size:1rem}
+.recall-summary>div {display:grid;grid-template-columns:4rem 1fr 2rem;align-items:center;gap:.5rem}
+.recall-summary meter {width:100%;height:1.25rem}
+.recall-summary meter::-webkit-meter-optimum-value {background:var(--primary)}
+.compare-rows {display:grid;gap:1rem;max-height:24rem;overflow:auto;padding-right:.5rem}
+.compare-rows>div {gap:.25rem .5rem;font-size:.95rem;overflow-wrap:anywhere}
+.bar-track {height:.55rem;border-radius:.4rem;width:100%;background:var(--line);overflow:hidden}
+.bar-track span {display:block;height:100%;background:var(--trend);transform-origin:left}
+.report-spread :is(.weak-list,.learning-timeline) {gap:.25rem}
+.report-spread :is(.weak-list,.learning-timeline)>a {display:flex;align-items:center;gap:1rem;border-radius:.5rem;padding:.75rem .5rem;font-weight:600;overflow-wrap:anywhere}
+.weak-list>a>span:first-child,.learning-timeline>a>span {flex:1}
+.weak-list>a>span+span {text-align:right}
+.report-spread a small {display:block;font-weight:400}
+.report-spread :is(.weak-list,.learning-timeline)>a:hover,.desk-learning a:hover {background:var(--primary-soft);color:var(--primary)}
+.learning-timeline time {border-right:2px solid var(--primary);padding-right:.75rem;width:5rem}
+.desk-learning {margin-top:.5rem}
+.desk-learning a {display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.95rem;padding:.5rem;border-radius:.55rem;font-weight:650}
+.desk-learning small {display:block;color:var(--muted);font-size:.82rem;font-weight:450}
+.desk-learning a>span+span {display:flex;align-items:end;gap:3px}
+.desk-learning i {width:6px;background:var(--primary);border-radius:2px;transform-origin:bottom}
+.desk-learning .collectible {width:2.5rem}
+
+.collection-count {display:flex;gap:1rem;flex-wrap:wrap;align-items:center;padding-bottom:1rem;color:var(--muted)}
+.collection-count progress {width:min(100%,16rem)}
+.collection progress,.award-detail progress {appearance:none;background:var(--line);border:none;height:.5rem;overflow:hidden;border-radius:1rem}
+:is(.collection,.award-detail) progress::-webkit-progress-bar {background:var(--line)}
+:is(.collection,.award-detail) progress::-webkit-progress-value {background:var(--primary);border-radius:inherit;transform-origin:left}
+:is(.collection,.award-detail) progress::-moz-progress-bar {background:var(--primary)}
+#award-shelves {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.75rem}
+#award-shelves section {display:flex;flex-direction:column;gap:.25rem}
+.award-shelf {display:grid;flex:1;grid-template-columns:repeat(auto-fit,minmax(min(7rem,100%),1fr));gap:.5rem;
+  border-radius:0 0 .75rem .75rem;border-bottom:5px solid var(--line);padding:.75rem .5rem 1rem;
+  background:linear-gradient(transparent 25%,var(--paper));box-shadow:0 5px 0 color-mix(in srgb,var(--line) 28%,transparent)}
+.award-shelf button {display:flex;align-items:center;flex-direction:column;gap:.25rem;border-radius:.8rem;padding:.5rem .125rem}
+.award-shelf button:hover {background:var(--primary-soft)}
+.award-shelf strong {font-size:.9rem}
+.award-shelf progress {width:75%}
+.collectible {display:block;position:relative;width:min(100%,7.5rem);aspect-ratio:1;filter:drop-shadow(0 4px 1px #41214b25);transform-origin:center bottom}
+.collectible[data-earned=false] {filter:grayscale(.9) drop-shadow(0 3px 1px #41214b24);opacity:.68}
+.award-shelf button:has(progress) .collectible {filter:saturate(.55);opacity:.92}
+.collectible>svg:first-child {width:100%;height:100%}
+.collectible>.ui-icon,.collectible>.mascot {width:21%;height:21%;position:absolute;left:50%;top:39%;translate:-50% -50%;color:#6e391e;stroke-width:2.1}
+.collectible[data-shape=book]>:last-child {left:56%;top:44%}
+.collectible[data-shape=medal]>.ui-icon {top:62%}
+.collectible>.mascot {width:29%;height:auto}
+.collectible>.mascot img {max-width:100%}
+.award-detail {display:grid;justify-items:center;gap:.75rem;text-align:center;position:relative;isolation:isolate}
+.award-detail .collectible {width:12rem}
+.award-detail p {max-width:36ch;color:var(--muted)}
+@media (max-width:1230px){
+  #award-shelves {grid-template-columns:1fr}
+}
+@media (max-width:900px){
+  .report-spread {grid-template-columns:minmax(0,1fr);gap:0}
+  .report-spread>div {display:contents}
+  .activity-plot {order:-3}
+  .stage-plot {order:-2}
+  .study-calendar {order:-1}
+  .stage-list {grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr))}
+  .report-spread .stage-plot {border-top:1px solid var(--line)}
+  .award-shelf {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (max-width:650px){
+  .study-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .report-stats>div:nth-child(odd) {padding-left:0;border:0}
+  .study-stats dd {font-size:1.35rem}
+  .award-shelf {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .award-shelf button:last-child:nth-child(odd) {grid-column:1/-1;justify-self:center;width:50%}
+  .insights>.material-tools {align-items:start;gap:1rem}
+  .insights .study-title {gap:.5rem;flex-wrap:wrap}
+  .plot-toggle button {padding-inline:.5rem;font-size:.82rem}
+  .point-tip {white-space:normal;width:min(43vw,10rem)}
+  .plot {height:10rem}
+}
+@media(prefers-reduced-motion:no-preference){
+  :root:not([data-motion=reduced]) {
+    .report-body,.award-shelf {animation:report-arrive var(--motion-feedback) var(--ease-soft)}
+    .plot button>span:first-child,.desk-learning i {animation:review-grow var(--motion-progress) var(--ease-soft)}
+    .stage-wheel svg {animation:wheel-arrive var(--motion-progress) var(--ease-soft)}
+    :is(.collection,.award-detail) progress::-webkit-progress-value {animation:strip-in var(--motion-progress) var(--ease-soft)}
+    .bar-track span {animation:strip-in var(--motion-progress) var(--ease-soft)}
+    .collectible,.calendar-days button,.plot i {transition:transform var(--motion-dialog) var(--ease-spring)}
+    .calendar-days button:enabled:hover,.plot button:hover i {transform:translateY(-2px) scale(1.08)}
+    .award-shelf button:is(:hover,:focus-visible) .collectible {transform:translateY(-7px) rotate(-6deg) scale(1.06)}
+    .award-shelf button:active .collectible {transform:scale(.95)}
+    .award-detail .collectible {animation:show-token var(--motion-progress) var(--ease-spring)}
+    .award-detail[data-celebrate=true]::before {content:'';position:absolute;top:-1rem;width:14rem;height:14rem;z-index:-1;
+      background:repeating-conic-gradient(var(--primary) 0deg 2deg,transparent 2deg 20deg);
+      mask:radial-gradient(circle,transparent 48%,black 49% 60%,transparent 61%);
+      animation:token-rays var(--motion-completion) var(--ease-soft) both}
+  }
+}
+@keyframes report-arrive {from{opacity:.55;transform:translateY(5px)}}
+@keyframes wheel-arrive {from{opacity:.4;transform:rotate(-70deg) scale(.92)}}
+@keyframes show-token {from{opacity:.3;transform:scale(.65) rotate(-16deg)}}
+@keyframes token-rays {0%{transform:scale(.5);opacity:0}40%{opacity:.7}100%{transform:rotate(15deg) scale(1.25);opacity:0}}

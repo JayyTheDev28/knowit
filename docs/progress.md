@@ -1,12 +1,30 @@
 # Knowit development progress
 
-Updated: 2026-12-14 (Asia/Shanghai).
+Updated: 2026-12-15 (Asia/Shanghai).
 
 ## Current scope
 
+### Phase 8 learning analytics and achievements
+
+**Implemented and verified locally.** Progress now shows interactive practice and accuracy trends, a UTC calendar, consistency, current mastery, self-ratings, topic comparisons, difficult questions and recent completed sessions. The dashboard links to the report and collectible gallery. Thirteen milestones and two optional guides are available. [Report definitions, award rules and rollout](database.md#phase-8-learning-analytics-and-achievements) · [Screenshots and recordings](phase-8/README.md)
+
+ESLint, TypeScript, production build, 27 Node tests, nine local PostgreSQL suites and the complete Chromium suite passed. Local database tests used PGlite with simulated Auth. A separate upgrade fixture verified historical awards and repeated evaluation. Tests included range boundaries, private access, direct write denial, suspended accounts, maintenance, archived and deleted material, skips, ratings, empty accounts, keyboard controls, reduced motion and the new walkthroughs. A landing logo timing assertion observed one layout in an earlier run and passed on rerun without landing changes. Vite retains the large JavaScript chunk warning.
+
+The production dry run listed only `20261215000200_learning_analytics.sql`. No migration was applied. Hosted behavior, simultaneous database clients, large-history workloads, assistive technology, Safari, Firefox and physical devices remain unverified. No commit, push or deployment was made.
+
+### Phase 7 smart learning
+
+**Production ledger confirmed through 20261215000100. Frontend rollout still pending.** The public Cloudflare entry bundle checked on December 15 included the Phase 6 response RPC and lacked the Smart Learn and learning_queue references. Open Daily review from the dashboard, Study, a notebook or the editor. Smart Learn prioritizes overdue and due questions, then new material, with a separate option for extra practice. The next seven days, mastery indicators, saved response feedback and two optional guides use personal study data. [Scheduling rules and rollout](database.md#phase-7-smart-learning) · [Chromium recording with local sample history](smart-learning/smart-learn.gif)
+
+Local checks passed for lint, TypeScript, build, 22 Node tests and eight disposable PostgreSQL suites using PGlite and simulated Auth. Tests covered date boundaries, ranking, intervals, ratings, hints, skips, retries, isolation, suspension and maintenance. A pre-upgrade history fixture preserved counters and rebuilt the expected schedule. Separate session submissions were exercised serially. Simultaneous database clients remain untested.
+
+Chromium with mock accounts covered the Smart Learn guide, interruption and resume, completion, queue refresh, editor stages and reduced motion. Queue and workspace layouts were inspected in both themes across phone, tablet and desktop sizes. The recording uses a cursor overlay and adjusted frame timing. The build still has a large-chunk advisory.
+
+Verify Smart Learn in an authenticated hosted session after frontend deployment.
+
 ### Phase 6.2 visual design and usability
 
-**Authenticated workspace awaiting visual approval.** The public landing page is approved. The [workspace gallery](workspace-review/index.html) compares 11 views using the same local fixture data in both themes at 1366 × 900 and 390 × 844. It includes updated tablet views at 768 × 900 and nine Chromium recordings. Shuffled choices can appear in different positions. The recordings use a cursor overlay and adjusted frame timing. All 110 screenshots and nine clips were opened in the local gallery.
+**Authenticated workspace approved.** The public landing page is approved. The [workspace gallery](workspace-review/index.html) compares 11 views using the same local fixture data in both themes at 1366 × 900 and 390 × 844. It includes updated tablet views at 768 × 900 and nine Chromium recordings. Shuffled choices can appear in different positions. The recordings use a cursor overlay and adjusted frame timing. All 110 screenshots and nine clips were opened in the local gallery.
 
 The desk links to unfinished sessions and recent results. Creation previews the title and folder on the notebook cover. The editor has a section and entry index, a picker for ten question types and notes, editable choices and pairs, a preview and a direct study link. Setup groups notebook selection, mode demonstrations and question settings. Matching connections show current choices, exam navigation shows recording status and completion separates grading from skips and self-ratings. Existing save, grading, access and tutorial completion mechanisms remain in use.
 

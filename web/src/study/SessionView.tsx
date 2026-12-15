@@ -1,3 +1,5 @@
+import { ReviewFeedback } from './Mastery'
+import { stages } from './learning'
 import { ModeArt } from './ModeArt'
 import { TutorialHint } from '../tutorials/TutorialSurface'
 import { tutorialAction } from '../tutorials/guides'
@@ -20,10 +22,11 @@ export function SessionView({initial}:{initial:Session}){
   const {cards,responses,title}=session.summary
   const [index,setIndex]=useState(()=>Math.max(0,cards.findIndex(q=>!responses[q.id])))
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[showResult,setShowResult]=useState(!!initial.completed_at)
+  const hints=useRef(new Set<string>())
   const [drafts,setDrafts]=useState<Record<string,Json>>({})
   const [direction,setDirection]=useState('forward')
   const locked=useRef(false)
-  const [pending,setPending]=useState<{id:string;value:Json;kind:ResponseKind}|null>(null)
+  const [pending,setPending]=useState<{id:string;value:Json;kind:ResponseKind;hinted:boolean}|null>(null)
   const q=cards[index],attempt=responses[q.id],count=Object.keys(responses).length
   const [clock,setClock]=useState(false),[now,setNow]=useState(()=>new Date().toISOString())
   useEffect(()=>{
@@ -51,9 +54,14 @@ export function SessionView({initial}:{initial:Session}){
   }
   async function save(value:Json,kind:ResponseKind){
     if(locked.current || attempt)return
-    const operation=pending ?? {id:q.id,value,kind}
+    const operation=pending ?? {id:q.id,value,kind,hinted:hints.current.has(q.id)}
     setPending(operation);locked.current=true;setBusy(true);setError('')
-    try{setSession(await record(session.id,operation.id,operation.value,operation.kind));setPending(null);if(operation.kind!=='skip')tutorialAction('response-'+session.mode)}
+    try{
+      setSession(await record(session.id,operation.id,operation.value,operation.kind,operation.hinted))
+      setPending(null)
+      if(operation.kind!=='skip')tutorialAction('response-'+session.mode)
+      if(operation.kind==='rate')tutorialAction('rate-card')
+    }
     catch(e){setError(message(e));if(e && typeof e==='object' && 'code' in e && e.code==='P0001')setPending(null)}
     finally{locked.current=false;setBusy(false)}
   }
@@ -75,7 +83,8 @@ export function SessionView({initial}:{initial:Session}){
         data-recorded={!!responses[item.id]} onClick={()=>move(i)}
         aria-label={'Question '+(i+1)+(responses[item.id]?' recorded':' unanswered')}>{i+1}</button>)}
     </nav>}
-    <div className="practice-sheet" data-direction={direction} key={q.id}><StudyQuestion q={q} mode={session.summary.options.recallTyped && session.mode==='mistake_review' && q.format==='flashcard'?'active_recall':session.mode} draft={drafts[q.id]} remember={v=>setDrafts(old=>({...old,[q.id]:v}))} attempt={attempt} busy={busy || !!pending} save={save}/></div>
+    <div className="practice-sheet" data-direction={direction} key={q.id}><StudyQuestion onHint={()=>hints.current.add(q.id)} q={q} mode={session.summary.options.recallTyped && session.mode==='mistake_review' && q.format==='flashcard'?'active_recall':session.mode} draft={drafts[q.id]} remember={v=>setDrafts(old=>({...old,[q.id]:v}))} attempt={attempt} busy={busy || !!pending} save={save}/></div>
+    {attempt?.review && session.mode!=='exam_simulation' && <ReviewFeedback review={attempt.review}/>}
     {busy && <p role="status">Saving response…</p>}{error && <div role="alert"><p>{error}</p>{pending && <Button onClick={()=>{const op=pending!;void save(op.value,op.kind)}}>Retry save</Button>}</div>}
     <div className="material-actions"><Bookmark key={q.id} id={q.id}/>
       <Button variant="ghost" aria-pressed={clock} onClick={()=>{setNow(new Date().toISOString());setClock(!clock)}}>{clock?'Hide timer':'Show timer'}</Button>{clock && <span>{duration(session.started_at,session.completed_at ?? now)} elapsed</span>}</div>
@@ -114,6 +123,8 @@ function Results({session}:{session:Session}){
   const entries=Object.values(responses), mistakes=cards.filter(q=>responses[q.id]?.correct===false)
   const graded=entries.filter(r=>r.kind==='answer'), correct=graded.filter(r=>r.correct).length, ratings=entries.filter(r=>r.kind==='rate')
   const accuracy=graded.length?Math.round(100*correct/graded.length):null
+  const scheduled=entries.flatMap(r=>r.review??[])
+  const advanced=scheduled.filter(r=>stages.findIndex(s=>s===r.after)>stages.findIndex(s=>s===r.before)).length
   const skipped=entries.filter(r=>r.kind==='skip').length
   const celebrate=correct>0 && correct/cards.length>=.8 && (session.mode!=='exam_simulation'||100*correct/cards.length>=options.threshold)
   const counts:[string,number,IconName][]=[
@@ -150,6 +161,16 @@ function Results({session}:{session:Session}){
       })}
     </div>
     <dl>{counts.map(([label,n,icon])=><div key={label} data-result={icon}><dt><Icon name={icon}/>{label}</dt><dd><AnimatedCount value={n}/></dd></div>)}</dl>
+    {!!scheduled.length && <div className="review-outcome">
+      <span>{advanced?advanced+' '+(advanced===1?'question moved':'questions moved')+' up a stage.':'Practice recorded. Keep building at your own pace.'}</span>
+      <LinkButton to={'/app/review?reviewer='+reviewer} variant="secondary">Daily review</LinkButton>
+      <details><summary>Review schedule after this session</summary>
+        {cards.map((q,i)=>{
+          const review=responses[q.id]?.review
+          return review && <div key={q.id}><strong>Question {i+1}</strong><ReviewFeedback review={review}/></div>
+        })}
+      </details>
+    </div>}
     {session.mode==='exam_simulation' && <p>Exam score {Math.round(correct/cards.length*100)}% including skips · Passing score {options.threshold}% · {100*correct/cards.length>=options.threshold?'Passed':'Below passing score'}</p>}
     {ratings.length>0 && <p>Recall ratings · {['again','hard','good','easy'].map(r=>r+' '+ratings.filter(a=>a.rating===r).length).join(' · ')}</p>}
     <div className="material-actions">{mistakes.length>0 && <><TutorialHint id="mode-mistake_review"/><Button id="retry-mistakes" disabled={busy} onClick={()=>repeat(true)}><Icon name="flip"/>Retry incorrect answers</Button></>}<Button variant="secondary" disabled={busy} onClick={()=>repeat(false)}><Icon name="play"/>Study again</Button><LinkButton variant="ghost" to={'/app/reviewers/'+reviewer}>Return to reviewer</LinkButton></div>

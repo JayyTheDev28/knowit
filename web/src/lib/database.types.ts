@@ -136,6 +136,9 @@ export type Database = {
       question_progress: {
         Row: {
           attempts: number
+          ease: number
+          difficulty: number
+          recall_streak: number
           correct_attempts: number
           created_at: string
           id: string
@@ -150,6 +153,9 @@ export type Database = {
         }
         Insert: {
           attempts?: number
+          ease?: number
+          difficulty?: number
+          recall_streak?: number
           correct_attempts?: number
           created_at?: string
           id?: string
@@ -164,6 +170,9 @@ export type Database = {
         }
         Update: {
           attempts?: number
+          ease?: number
+          difficulty?: number
+          recall_streak?: number
           correct_attempts?: number
           created_at?: string
           id?: string
@@ -356,6 +365,7 @@ export type Database = {
       study_answers: {
         Row: {
           attempt_number: number
+          hint_used: boolean
           created_at: string
           id: string
           is_correct: boolean | null
@@ -369,6 +379,7 @@ export type Database = {
         }
         Insert: {
           attempt_number?: number
+          hint_used?: boolean
           created_at?: string
           id?: string
           is_correct?: boolean | null
@@ -382,6 +393,7 @@ export type Database = {
         }
         Update: {
           attempt_number?: number
+          hint_used?: boolean
           created_at?: string
           id?: string
           is_correct?: boolean | null
@@ -507,9 +519,25 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      learning_queue: {
+        Row: {
+          owner_id: string
+          id: string
+          reviewer_id: string
+          section_id: string | null
+          section_title: string | null
+          position: number
+          mastery: string
+          difficulty: number
+          next_review_at: string | null
+          last_reviewed_at: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
+      learning_report: { Args: { p_days:number; p_reviewer:string|null; p_compact:boolean }; Returns:Json }
+      my_milestones: { Args: Record<PropertyKey,never>; Returns:Json }
       study_text: { Args: { value:string }; Returns:string }
       start_study: { Args: { reviewer:string; kind:string; queue:string[]; options:Json; request_key:string }; Returns:string }
       record_study_response: { Args: { target:string; question:string; response:Json; disposition:string }; Returns:Json }

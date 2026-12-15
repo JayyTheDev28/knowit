@@ -14,7 +14,7 @@ export function message(error: unknown) {
 }
 export type Folder = Pick<Tables<'folders'>,'id'|'name'|'updated_at'>
 export type Summary = Pick<Tables<'reviewers'>,'id'|'title'|'description'|'folder_id'|'created_at'|'updated_at'|'tags'|'archived_at'|'is_favorite'> & { reviewer_sections: {count:number}[]; questions:{count:number}[] }
-async function pages<T>(query:(from:number,to:number)=>PromiseLike<{data:T[]|null;error:unknown}>) {
+export async function pages<T>(query:(from:number,to:number)=>PromiseLike<{data:T[]|null;error:unknown}>) {
   const rows:T[] = []
   for (;;) {
     const {data,error} = await query(rows.length,rows.length+199)

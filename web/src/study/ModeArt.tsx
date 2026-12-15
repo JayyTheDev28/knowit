@@ -5,6 +5,11 @@ const check=<path d="m0 5 5 5 10-11" strokeWidth="4" fill="none"/>
 const card=<rect x="-32" y="-23" width="64" height="46" rx="6"/>
 const question=<path d="M-8-6a8 7 0 1 1 12 6q-4 1-4 6M0 13v.5" fill="none" strokeWidth="5"/>
 const drawings:Record<Mode,React.ReactNode>={
+  smart_learn:<g transform="translate(64 42) rotate(-7)">
+    <rect x="-33" y="-29" width="66" height="58" rx="8" fill={lilac}/>
+    <path d="M-33-10h66M-18-34v11M18-34v11" strokeWidth="5"/>
+    <circle cy="9" r="15" fill={mint}/><g transform="translate(-7 9)">{check}</g>
+  </g>,
   flashcards:<>
     <g fill={lilac} transform="translate(54 37) rotate(-14)">{card}</g>
     <g fill={apricot} transform="translate(66 42) rotate(-4)">{card}</g>

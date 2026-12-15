@@ -15,6 +15,9 @@ import LandingPage from './pages/LandingPage'
 import LibraryPage from './pages/LibraryPage'
 import NotFoundPage from './pages/NotFoundPage'
 import SettingsPage from './pages/SettingsPage'
+import ProgressPage from './insights/ProgressPage'
+import AchievementsPage from './insights/AchievementsPage'
+import ReviewPage from './pages/ReviewPage'
 import StudyPage from './pages/StudyPage'
 import StudySessionPage from './pages/StudySessionPage'
 import { GuestOnly, RequireAccount } from './auth/AuthGuards'
@@ -68,11 +71,12 @@ export default function App() {
           <Route path="library" element={<LibraryPage />} />
           <Route path="reviewers/new" element={<CreateReviewerPage />} />
           <Route path="reviewers/:id" element={<CreateReviewerPage />} />
+          <Route path="review" element={<ReviewPage />} />
           <Route path="study" element={<StudyPage />} />
           <Route path="planner" element={<FeatureShellPage feature="planner" />} />
           <Route path="bookmarks" element={<BookmarksPage />} />
-          <Route path="progress" element={<FeatureShellPage feature="progress" />} />
-          <Route path="achievements" element={<FeatureShellPage feature="achievements" />} />
+          <Route path="progress" element={<ProgressPage />} />
+          <Route path="achievements" element={<AchievementsPage />} />
           <Route path="help" element={<HelpPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="*" element={<NotFoundPage />} />

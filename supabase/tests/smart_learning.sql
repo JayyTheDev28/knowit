@@ -1,0 +1,71 @@
+begin;
+set local plpgsql.check_asserts=on;
+insert into auth.users(id) values('71000000-0000-4000-8000-000000000001'),('71000000-0000-4000-8000-000000000002');
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"71000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+insert into public.reviewers(title) values ('Biology');
+insert into public.questions(reviewer_id,format,prompt,answer,hint,properties)
+select id, 'flashcard', 'Energy', '"ATP"'::jsonb, 'A…', '{}'::jsonb from public.reviewers
+union all select id, 'flashcard','Reading','"Note"',null,'{"kind":"study_note"}' from public.reviewers;
+do $$
+declare
+  r uuid; q uuid; sid uuid; other_session uuid; a jsonb;
+  initial public.question_progress; p public.question_progress;
+  t timestamptz := '2026-01-01 12:00:00+00';
+begin
+  assert (select count(*)=1 from public.learning_queue where mastery='new');
+  select reviewer_id,id into strict r,q from public.learning_queue;
+  insert into public.question_progress(question_id) values(q) returning * into initial;
+  p:=knowit_private.advance_review(initial,true,null,false,t);
+  assert p.mastery='learning' and p.next_review_at=t+interval '24 hours';
+  p:=knowit_private.advance_review(p,true,null,false,t+interval '1 hour');
+  assert p.recall_streak=1 and p.attempts=2 and p.next_review_at=t+interval '24 hours';
+  p:=knowit_private.advance_review(p,null,'good',false,p.next_review_at);
+  assert p.mastery='familiar' and p.review_interval=interval '144 hours' and p.correct_attempts=2;
+  p:=knowit_private.advance_review(p,true,null,false,p.next_review_at);
+  assert p.mastery='proficient' and p.review_interval=interval '360 hours';
+  p:=knowit_private.advance_review(p,true,null,false,p.next_review_at+interval '2 days');
+  assert p.mastery='mastered' and p.review_interval=interval '912 hours';
+  assert knowit_private.advance_review(p,null,null,false,p.next_review_at)=p;
+  p:=knowit_private.advance_review(p,false,null,false,p.next_review_at);
+  assert p.mastery='learning' and p.recall_streak=0 and p.ease<2.5 and p.difficulty=2;
+  p:=knowit_private.advance_review(p,null,'again',false,p.next_review_at);
+  assert p.difficulty=4 and p.review_interval=interval '24 hours';
+  p:=knowit_private.advance_review(initial,null,'easy',false,t);
+  assert p.review_interval=interval '48 hours' and p.ease=2.6;
+  p:=knowit_private.advance_review(p,null,'hard',false,p.next_review_at);
+  assert p.recall_streak=1 and p.difficulty=1 and p.ease<2.6;
+  sid:=public.start_study(r,'smart_learn',array[q],'{}',gen_random_uuid());
+  other_session:=public.start_study(r,'smart_learn',array[q],'{}',gen_random_uuid());
+  a:=public.record_study_response(sid,q,'"easy"','rate_hint');
+  assert a#>>'{review,after}'='learning' and a->>'kind'='rate';
+  assert public.record_study_response(sid,q,'"again"','rate')=a;
+  assert (select count(*)=1 from public.study_answers where hint_used and is_correct is null);
+  assert (select attempts=1 and recall_streak=0 and difficulty=1 from public.question_progress);
+  perform public.record_study_response(other_session,q,'"good"','rate');
+  assert (select attempts=2 and recall_streak=0 and correct_attempts=0 from public.question_progress);
+  update public.reviewers set archived_at=now();
+  assert not exists(select from public.learning_queue);
+  update public.reviewers set archived_at=null;
+  assert (select count(*)=1 from public.learning_queue where next_review_at is not null);
+  assert not has_table_privilege('anon','public.learning_queue','select');
+end $$;
+reset role;
+update public.user_roles set role='admin' where user_id='71000000-0000-4000-8000-000000000002';
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"71000000-0000-4000-8000-000000000002","aal":"aal2"}',true);
+do $$ begin
+  assert not exists(select from public.learning_queue);
+  assert not exists(select from public.question_progress);
+end $$;
+select set_config('request.jwt.claims','{"sub":"71000000-0000-4000-8000-000000000001"}',true);
+reset role;
+update public.system_settings set maintenance_mode=true;
+set local role authenticated;
+do $$ begin assert not exists(select from public.learning_queue); end $$;
+reset role;
+update public.system_settings set maintenance_mode=false;
+update public.user_roles set status='suspended' where user_id='71000000-0000-4000-8000-000000000001';
+set local role authenticated;
+do $$ begin assert not exists(select from public.learning_queue); end $$;
+rollback;

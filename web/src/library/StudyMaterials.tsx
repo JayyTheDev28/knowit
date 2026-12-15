@@ -5,6 +5,8 @@ import { PaperLandscape } from '../components/PaperLandscape'
 import { useToast } from '../context/toast-context'
 import { db, message, quantity, type Folder, type Summary } from './data'
 
+import { ReviewLink } from '../study/Mastery'
+import { dueCount, type Card, type Schedule } from '../study/learning'
 import { tone } from './material'
 
 export function Cover({title,folder,subject}:{title:string;folder:string;subject:string}){
@@ -13,17 +15,21 @@ export function Cover({title,folder,subject}:{title:string;folder:string;subject
   </span>
 }
 
-export function FolderShelf({groups,items,selected}:{groups:Folder[];items:Summary[];selected?:string}){
+export function FolderShelf({groups,items,selected,schedule}:{schedule?:Schedule;groups:Folder[];items:Summary[];selected?:string}){
+  const due=new Map<string,number>()
+  for(const item of items)if(item.folder_id && !item.archived_at){
+    due.set(item.folder_id,(due.get(item.folder_id)??0)+dueCount(schedule?.byBook.get(item.id)??[]))
+  }
   const counts=new Map<string,number>()
   for(const item of items)if(item.folder_id)counts.set(item.folder_id,(counts.get(item.folder_id)??0)+1)
   return <div className="folder-shelf">{groups.map(folder=><Link className="desk-folder" key={folder.id}
     data-tone={tone(folder.id)} data-folder={folder.id} aria-current={selected===folder.id?'page':undefined} to={'/app/library?folder='+folder.id}>
     <span className="folder-sheets" aria-hidden="true"/>
-    <span className="folder-face"><strong>{folder.name}</strong><small>{quantity(counts.get(folder.id)??0,'reviewer')}</small></span>
+    <span className="folder-face"><strong>{folder.name}</strong><small>{quantity(counts.get(folder.id)??0,'reviewer')}{!!due.get(folder.id) && ' · '+due.get(folder.id)+' due'}</small></span>
   </Link>)}</div>
 }
 
-export function Notebook({item,folder,menu,onUpdate}:{
+export function Notebook({item,folder,menu,onUpdate,cards}:{cards?:Card[];
   item:Summary; folder?:string; menu?:ReactNode; onUpdate:(item:Summary)=>void
 }){
   const color=tone(item.folder_id??item.id)
@@ -54,6 +60,7 @@ export function Notebook({item,folder,menu,onUpdate}:{
       aria-pressed={item.is_favorite} aria-busy={saving} onClick={favorite}><Icon name="star" size={17}/></button>
     <div className="book-details">{item.description && <p>{item.description}</p>}
       <small>Edited {new Date(item.updated_at).toLocaleDateString()}{item.tags.length>0 && ' · '+item.tags.join(', ')}</small>
+      {!item.archived_at && <ReviewLink cards={cards}/>}
       <div className="book-actions">
         <Link to={'/app/study?reviewer='+item.id}><Icon name="play" size={16}/>Study</Link>
         <Link to={path} aria-label={'Edit '+item.title} title="Edit reviewer"><Icon name="pencil" size={17}/>{!menu && 'Edit'}</Link>

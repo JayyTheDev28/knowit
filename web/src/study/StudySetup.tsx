@@ -11,14 +11,14 @@ import { Checkbox, Input, Select } from '../components/ui/Fields'
 import { ErrorState, LoadingState } from '../components/ui/States'
 import { duration, exclusion, history, modes, sessionURL, shuffled, start, type Mode } from './session'
 
-export function SessionHistory({completedOnly=false,unfinished=false}:{completedOnly?:boolean;unfinished?:boolean}){
-  const read=useCallback((owner:string)=>history(owner,completedOnly,unfinished),[completedOnly,unfinished])
+export function SessionHistory({completedOnly=false,unfinished=false,smartOnly=false}:{completedOnly?:boolean;unfinished?:boolean;smartOnly?:boolean}){
+  const read=useCallback((owner:string)=>history(owner,completedOnly,unfinished,smartOnly),[completedOnly,unfinished,smartOnly])
   const {data,error,refresh}=useResource(read)
   const rows=data?.filter(s=>unfinished?!s.completed_at:!completedOnly || s.completed_at)
   if(unfinished && !error && !rows?.length)return null
   return <section className="study-history" data-resume={unfinished}><h2>{unfinished?'Continue studying':completedOnly?'Recent study results':'Recent sessions'}</h2>
     {error?<ErrorState description={error} onRetry={refresh}/>:!rows?<LoadingState/>:!rows.length?<p>{completedOnly?'Your completed sessions will appear here.':'Your first saved session will appear here.'}</p>:
-    <ul className="journal-rows">{rows.slice(0,completedOnly?3:unfinished?2:20).map(s=><li key={s.id}>
+    <ul className="journal-rows">{rows.slice(0,smartOnly?1:completedOnly?3:unfinished?2:20).map(s=><li key={s.id}>
       <Link to={sessionURL(s.id)}>
         <ModeArt mode={s.mode as Mode}/>
         <span><span className="sr-only">{s.completed_at?'Results for ':''}</span>{!s.completed_at && 'Resume · '}{String(s.title)}
@@ -57,7 +57,7 @@ function Selection({doc}:{doc:Material}){
   return <form className="practice-setup" onSubmit={e=>{e.preventDefault();void begin()}}>
     <fieldset className="session-decisions" disabled={busy}><legend className="sr-only">Session options</legend>
     <fieldset id="study-mode"><legend><span>2</span> Study mode <TutorialHint id={'mode-'+mode}/></legend><div className="mode-tray">
-      {Object.entries(modes).filter(([key])=>key!=='mistake_review').map(([key,label])=>{
+      {Object.entries(modes).filter(([key])=>key!=='mistake_review' && key!=='smart_learn').map(([key,label])=>{
         const available=pool.filter(q=>!exclusion(q,key as Mode)).length
         const disabled=!available
         return <label key={key} className="mode-option"><input type="radio" name="practice-mode" value={key} checked={mode===key} disabled={disabled} onChange={()=>setMode(key as Mode)}/><ModeArt mode={key as Mode}/><span>{key==='quick_review'?'Mixed practice':label}<small>{disabled?'No compatible questions':available+' compatible'}</small></span></label>

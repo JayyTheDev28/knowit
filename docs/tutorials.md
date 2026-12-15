@@ -4,6 +4,10 @@ Open **Settings → Help & Tutorials** in the personal workspace. First-time inv
 
 Guides use the real workspace. The learner chooses the folder name, reviewer, question and answer. A failed save leaves the instruction open. Study guides require compatible material. Mistake review requires a completed session with an incorrect graded answer. A missing target offers guidance and an exit. The administration guide covers six read-only destinations and requires the existing administrator and MFA checks.
 
+**Smart Learn** starts on Daily review. Pick a focus, inspect the mastery key, start a review and record one response. **Recall ratings** starts on an unanswered flashcard. Reveal the back and rate your recall. These actions use real personal material and save normal learning progress.
+
+**Read your progress** starts on Progress. Change the date or reviewer filter, inspect the chart, select a mastery stage and pick a calendar day. Select a range with saved answers to follow the chart step. **Explore achievements** starts on Achievements. Choose a filter and open a collectible. Close the details to finish the guide. The two guides use separate progress keys and leave earlier guide versions unchanged.
+
 ## Register a guide
 
 1. Add a definition in `web/src/tutorials/guides.ts`. Give it a stable ID, feature group, title and a short sequence of steps. Use the existing format and mode registries for features with multiple variants. Each registered guide uses a supplied cat.

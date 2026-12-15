@@ -2,6 +2,16 @@
 
 Source: [Knowit_Development_Plan.pdf](Knowit_Development_Plan.pdf), all 12 pages. Planning baseline: November 2026. The original PDFs are preserved as historical references. Phase 2.2 updates the active hosting decisions in this Markdown plan to Cloudflare Pages. See [progress](progress.md) for actual status and [design guidelines](design-guidelines.md) for the visual and interaction restrictions.
 
+## Phase 8 learning analytics and achievements
+
+Progress uses saved responses, completed sessions and current Smart Learning stages. Compare subjects, reviewers and sections, inspect daily or weekly history, and revisit missed questions. A private collection recognizes study, consistency and exploration milestones. The dashboard links to both destinations. [Definitions and authorization](database.md#phase-8-learning-analytics-and-achievements) · [Visual review](phase-8/README.md)
+
+## Phase 7 smart learning
+
+Daily review at `/app/review` recommends one active reviewer at a time. Learners can change the focus, notebook, section and session length. Smart Learn uses the existing mixed question interactions, saved session snapshots and optional cat guides. The desk, folders, covers, editor and results share the same personal schedule. [Scheduling and rollout](database.md#phase-7-smart-learning)
+
+Keep comprehensive analytics, achievements, streaks and historical reporting in Phase 8.
+
 ## Phase 6 interactive study modes
 
 Use the ten editor formats in owner-only, resumable sessions. Offer flashcards, quiz, matching, active recall, mixed quick review, exam simulation and retry from session results. Grade answers deterministically, keep self-ratings separate, and show compatibility before starting. Study controls expose stable identifiers for Phase 6.1. Adaptive scheduling and spaced repetition belong to Phase 7.
@@ -164,7 +174,7 @@ Text-to-speech for audio review is an optional accessibility feature. Timers are
 
 ## Personalized learning (PDF page 6)
 
-Track each question independently. Begin with a simple review scheduler; adopt FSRS through `ts-fsrs` once the core reviewer is stable.
+Track each question independently. Phase 7 uses a deterministic SM-2 adaptation in PostgreSQL. Reconsider FSRS only if future evaluation justifies a change.
 
 | Proposed mastery label | Meaning |
 | --- | --- |
@@ -225,7 +235,7 @@ Android bottom navigation: Home, Library, Study, Profile. Planner, bookmarks, pr
 | study_sessions | User, mode, timestamps, session summary |
 | study_answers | Session, question, submitted answer, correctness, optional rating |
 
-Later tables: `exams`, `study_plans`, `study_plan_tasks`, `achievements`, `user_achievements`. Favorites/bookmarks may initially be flags on owned records. Question options and alternative answers can use validated JSONB fields.
+Phase 8 stores the catalog and earned milestones in the private schema. Later tables include `exams`, `study_plans` and `study_plan_tasks`. Favorites/bookmarks may initially be flags on owned records. Question options and alternative answers can use validated JSONB fields.
 
 Relationships: Auth user to profile; profile to folders, reviewers, sessions; reviewer to sections/questions; session to answers; question to answers/progress. Phase 3 implements these relationships with owner-scoped foreign keys, unique user/question progress, and cascading or explicitly managed deletion. [Database guide](database.md)
 

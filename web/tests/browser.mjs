@@ -594,6 +594,57 @@ async function verifyAuth() {
   await waitFor("location.pathname === '/app/library' && !!document.querySelector('.sidebar')")
 }
 
+async function verifyInsights() {
+  await goto('/app/progress','Progress')
+  await waitFor("document.body.innerText.includes('No practice in this selection')")
+  auth.controls.practiceFixture=true
+  await goto('/app/progress','Progress')
+  await waitFor("document.querySelector('.plot button')")
+  await click('[aria-label="Guide to Read your progress"]')
+  await waitFor("document.querySelector('.tutorial-copy')?.textContent.includes('Change the date range')")
+  await focus('#report-range')
+  await key('Home')
+  await waitFor("document.querySelectorAll('.plot button').length===7")
+  await press('Next step')
+  await waitFor("document.querySelector('.tutorial-copy')?.textContent.includes('Select a stage')")
+  await focus('.stage-list button:nth-child(2)')
+  await key('Enter')
+  await waitFor("document.querySelector('.tutorial-copy')?.textContent.includes('Pick a date')")
+  await click('.calendar-days button:enabled')
+  await press('Done')
+  await focus('.plot button:first-of-type')
+  await waitFor("document.querySelector('.plot button:first-of-type').ariaPressed==='true'")
+  await press('Weekly')
+  await waitFor("document.querySelectorAll('.plot button').length===2")
+  await focus('#report-book')
+  await key('End')
+  await waitFor("document.querySelector('#report-book').value==='book1' && document.querySelectorAll('.compare-rows>div').length===1")
+  await press('Section')
+  await waitFor("document.querySelector('.compare-rows')?.textContent.includes('Poetry')")
+  await goto('/app/achievements','Achievements')
+  await waitFor("document.querySelectorAll('.award-shelf button').length===13")
+  await click('[aria-label="Guide to Explore achievements"]')
+  await waitFor("document.querySelector('.tutorial-copy')?.textContent.includes('Choose All')")
+  await press('Earned')
+  await waitFor("document.querySelectorAll('.award-shelf button').length===8")
+  await focus('[data-code=smart]')
+  await key('Enter')
+  await waitFor("document.querySelector('dialog[open] .award-detail[data-celebrate=true]')")
+  await key('Escape')
+  await waitFor("document.activeElement?.dataset.code==='smart'")
+  await press('Done')
+  await press('To discover')
+  await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]})
+  await click('[data-code=subjects]')
+  await waitFor("document.querySelector('dialog[open] progress')?.value===2")
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.award-detail .collectible')).animationName"),'none')
+  await key('Escape')
+  await command('Emulation.setEmulatedMedia',{features:[]})
+  await goto('/app','Your study space')
+  await waitFor("document.querySelector('.desk-learning .collectible')")
+  pass('Progress filters, keyboard charts, UTC calendar, both guides, award details, focus return, motion reduction and dashboard.')
+}
+
 async function verifyProductionAssets() {
   const origin = 'http://127.0.0.1:4173'
   const shell = await fetch(origin)
@@ -827,6 +878,7 @@ try {
   pass("Personal library workflow, persisted editor, failed-save retry, folder and reviewer actions.")
   await evaluate("localStorage.setItem('knowit-theme', 'light')")
 
+  await verifyInsights()
   const routes = [
     ['/app', 'Your study space'],
     ['/app/library', 'My library'], ['/app/reviewers/new', 'Create reviewer'], ['/app/study', 'Study'],

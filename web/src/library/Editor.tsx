@@ -1,3 +1,5 @@
+import { ReviewLink, Stage } from '../study/Mastery'
+import { useSchedule } from '../study/useSchedule'
 import { FormatArt } from './FormatArt'
 import { Mascot } from '../components/Mascot'
 import { Icon } from '../components/Icon'
@@ -25,6 +27,8 @@ function questionOrder({sections,questions}:Material) {
 }
 
 export function Editor({initial,groups}:{initial:Material;groups:Folder[]}) {
+  const {data:schedule,refresh:refreshSchedule}=useSchedule(initial.id??undefined)
+  const [savedIds,setSavedIds]=useState(()=>new Map(initial.questions.map(q=>[q.id,q.id])))
   const [params]=useSearchParams()
   const [draft,setDraft]=useState(initial)
   const {groups:bySection,ordered}=useMemo(()=>questionOrder(draft),[draft])
@@ -82,6 +86,11 @@ export function Editor({initial,groups}:{initial:Material;groups:Folder[]}) {
             if(q.properties.kind!=='study_note')tutorialAction('question-saved')
           }
         }
+        if(snapshot.questions.length!==baseline.questions.length ||
+          snapshot.questions.some((q,i)=>q.id!==baseline.questions[i]?.id || q.properties.kind!==baseline.questions[i]?.properties.kind)){
+          setSavedIds(new Map(snapshot.questions.map((q,i)=>[q.id,saved.questions[i].id])))
+          refreshSchedule()
+        }
         setBaseline(snapshot)
       } catch(e){
         // A PostgreSQL error confirms rollback. A transport error leaves the outcome unknown.
@@ -89,7 +98,7 @@ export function Editor({initial,groups}:{initial:Material;groups:Folder[]}) {
         setError(message(e))
       }
       finally {flight.current=false;setBusy(false)}
-  },[ready,baseline,dirty,busy])
+  },[ready,baseline,dirty,busy,refreshSchedule])
   useEffect(()=>{
     if(!ready || busy || error)return
     const timer=setTimeout(save,700)
@@ -97,6 +106,8 @@ export function Editor({initial,groups}:{initial:Material;groups:Folder[]}) {
   },[save,ready,busy,error])
   const questions=bySection.get(section) ?? []
   const question=questions.find(q=>q.id===selected) ?? questions[0]
+  const persistedId=savedIds.get(question?.id)
+  const progress=schedule?.cards.find(c=>c.id===persistedId)
   const position=ordered.indexOf(question)
   const offset=position-questions.indexOf(question)
   const titles=new Map(draft.sections.map(s=>[s.id,s.title]))
@@ -164,7 +175,8 @@ export function Editor({initial,groups}:{initial:Material;groups:Folder[]}) {
   return <div className="library-work editor-desk">
     <div className="editor-title" data-mascot-host>
       <div><Link className="text-link" to="/app/library">My library</Link>
-      <PageHeading title={draft.title || 'Untitled reviewer'}/></div>
+      <PageHeading title={draft.title || 'Untitled reviewer'}/>
+      <ReviewLink cards={schedule?.cards}/></div>
       <Mascot variant="tuxedo-laptop" size="small" placement="inline" reaction="hover"/>
       <Link className="btn btn-secondary" to={'/app/study?reviewer='+draft.id}><Icon name="play"/>Study</Link>
     </div>
@@ -233,6 +245,7 @@ export function Editor({initial,groups}:{initial:Material;groups:Folder[]}) {
       </div>
       {question?<><div className="material-tools entry-heading">
           <h2 aria-live="polite">{entryLabel(question)}<span className="sr-only"> {position+1} of {ordered.length}</span></h2>
+          {progress && <small><Stage stage={progress.mastery}/>{progress.next_review_at && ' · Review '+new Date(progress.next_review_at).toLocaleDateString()}</small>}
           <nav className="page-index" aria-label="Question pages">
             {ordered.length>1 && <Button variant="secondary" aria-label="Previous question" disabled={position===0} onClick={()=>visit(ordered[position-1])}><Icon name="previous" size={16}/><span>Previous</span></Button>}
             <QuestionJump index={position} onJump={i=>visit(ordered[i])}

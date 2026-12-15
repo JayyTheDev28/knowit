@@ -16,7 +16,7 @@ npm.cmd run dev
 
 Open the address printed by Vite, normally <http://localhost:5173>. On macOS/Linux, or where PowerShell permits `npm.ps1`, use `npm` instead of `npm.cmd`. Using `npm.cmd` on Windows avoids changing the system execution policy.
 
-No environment file or backend account is required to use the landing page, study example, and theme selection. Email and Google sign-in and the protected workspace require a configured Supabase project and the Phase 4 migration. The editor requires the Phase 5 reviewer transaction migration. Study sessions also require the Phase 6 study migration. See docs/database.md for rollout instructions.
+No environment file or backend account is required to use the landing page, study example, and theme selection. Email and Google sign-in and the protected workspace require a configured Supabase project and the Phase 4 migration. The editor requires the Phase 5 reviewer transaction migration. Study sessions require the Phase 6 study migration. Smart Learn uses the Phase 7 schedule. Progress and Achievements depend on the Phase 8 analytics migration. See docs/database.md for rollout instructions.
 
 ## Optional backend configuration
 

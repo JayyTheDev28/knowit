@@ -16,6 +16,7 @@ export default function StudyPage() {
   const [chosen,setChosen]=useState('')
   const id=chosen || data?.find(r=>r.id===requested)?.id || data?.find(r=>!r.archived_at)?.id || data?.[0]?.id
   return <div className="practice-home"><div className="study-title" data-mascot-host><PageHeading title="Study"/><Mascot variant="tabby-loaf" size="small" motion="breathe" reaction="hover"/></div>
+    <div className="review-shortcut"><LinkButton to={id && (chosen||requested)?'/app/review?reviewer='+id:'/app/review'}>Smart Learn</LinkButton><span>Daily reviews and extra practice</span></div>
     {error?<ErrorState description={error} onRetry={refresh}/>:!data?<LoadingState/>:!data.length?<EmptyState title="Your first session starts with a reviewer" description="Add questions to your library, then choose how to practice them." mascot="tuxedo-stretching" action={<LinkButton to="/app/library">Visit your library</LinkButton>}/>:
     <><section className="choose-reviewer"><div className="material-tools">
       <h2><span>1</span> Choose a reviewer</h2>

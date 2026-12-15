@@ -5,11 +5,11 @@ import { validate, type Question } from '../library/material'
 export const modes = {
   quick_review: 'Mixed practice / quick review', flashcards: 'Flashcards', quiz: 'Quiz',
   matching: 'Matching', active_recall: 'Active recall', exam_simulation: 'Exam simulation',
-  mistake_review: 'Mistake review',
+  mistake_review: 'Mistake review', smart_learn: 'Smart Learn',
 } as const
 export type Mode = keyof typeof modes
 export type ResponseKind = 'answer' | 'skip' | 'rate'
-export type Attempt = { kind:ResponseKind; value:Json; correct:boolean|null; rating:string|null }
+export type Attempt = { kind:ResponseKind; value:Json; correct:boolean|null; rating:string|null; review?:{before:string;after:string;due:string;hint:boolean} }
 export type Options = { sections:string[]; bookmarks:boolean; format:string; order:string; threshold:number;recallTyped?:boolean }
 export type Journal = {edition:6;reviewer:string;title:string;cards:Question[];options:Options;responses:Record<string,Attempt>}
 export type Session = {id:string;mode:Mode;started_at:string;completed_at:string|null;summary:Journal}
@@ -38,17 +38,18 @@ export async function loadSession(id:string){
   if(error)throw error
   return data as unknown as Session
 }
-export async function record(id:string,q:string,value:Json,kind:ResponseKind){
-  const {error}=await db().rpc('record_study_response',{target:id,question:q,response:value,disposition:kind})
+export async function record(id:string,q:string,value:Json,kind:ResponseKind,hinted=false){
+  const {error}=await db().rpc('record_study_response',{target:id,question:q,response:value,disposition:hinted && kind!=='skip'?kind+'_hint':kind})
   if(error)throw error
   return loadSession(id)
 }
-export async function history(owner:string,completedOnly=false,unfinished=false) {
+export async function history(owner:string,completedOnly=false,unfinished=false,smartOnly=false) {
   const table=db().from('study_sessions')
   const columns='id,mode,started_at,completed_at,title:summary->>title'
   let query=(completedOnly?table.select(`${columns},responses:summary->responses` as const):table.select(columns))
     .eq('owner_id',owner).eq('summary->>edition','6')
   if(completedOnly)query=query.not('completed_at','is',null)
+  if(smartOnly)query=query.eq('mode','smart_learn')
   if(unfinished)query=query.is('completed_at',null)
   const {data,error}=await query.order('started_at',{ascending:false}).limit(completedOnly?3:unfinished?2:20)
   if(error)throw error

@@ -31,10 +31,10 @@ begin
     assert not has_function_privilege('anon', routine.oid, 'EXECUTE'), routine.proname || ' is executable by anon';
     assert not has_function_privilege('service_role', routine.oid, 'EXECUTE'), routine.proname || ' is executable by service_role';
     assert has_function_privilege('authenticated', routine.oid, 'EXECUTE') =
-      (routine.proname in ('account_is_active', 'account_is_admin', 'set_account_status', 'account_access',
+      (routine.proname in ('advance_review', 'account_is_active', 'account_is_admin', 'set_account_status', 'account_access',
         'workspace_available', 'admin_overview', 'admin_users', 'admin_user_detail', 'admin_resources')), routine.proname || ' has unexpected grants';
     assert routine.prosecdef = (routine.nspname = 'knowit_private'
-      and routine.proname not in ('backfill_missing_profiles', 'require_admin')),
+      and routine.proname not in ('record_study_response', 'start_study', 'advance_review', 'backfill_missing_profiles', 'require_admin')),
       routine.proname || ' has unexpected security mode';
   end loop;
 end;

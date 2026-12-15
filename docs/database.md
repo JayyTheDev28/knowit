@@ -151,4 +151,66 @@ Run `supabase migration list` against the intended linked project and `supabase 
 
 Typed responses ignore case and surrounding or repeated whitespace. Only exact normalized answers or configured alternatives qualify. Sets of choices and matching pairs ignore order; blanks and sequences preserve order. Enumeration compares normalized items with multiplicity. These are personal learning records under the existing owner-write grants.
 
-Before production rollout, check the intended project's migration history and run `supabase db push --dry-run`. Review the pending Phase 6 migration and obtain approval for the remote push before deploying the frontend. The transaction and isolation fixture is `supabase/tests/study_sessions.sql`.
+The Phase 6 transaction and isolation fixture is `supabase/tests/study_sessions.sql`.
+
+## Phase 7 smart learning
+
+`20261215000100_smart_learning.sql` extends the existing invoker RPCs without changing their signatures. It adds ease, successful spaced recalls and difficulty to `question_progress`, plus `study_answers.hint_used`. It replays retained graded and rated answers for existing unscheduled progress rows in timestamp and ID order, including unfinished sessions. It preserves attempt totals and prior schedules. Old responses have no hint evidence. The transaction locks the two tables against writes during the upgrade. Allow time for replay on a large history.
+
+### How a review changes the schedule
+
+The private, clock-independent `advance_review` function adapts [SuperMemo’s SM-2 algorithm](https://super-memory.com/english/ol/sm2.htm). Its small state and explicit rules let PostgreSQL schedule within the grading transaction and replay history without a prediction service or client-side scheduler. The following choices are specific to Knowit.
+
+| Recorded evidence | Effect |
+| --- | --- |
+| Incorrect or Again | Quality 1. Reset the recall streak, add two difficulty points and return in one day. |
+| Hard or successful with a hint | Quality 3. Add one difficulty point, keep at most one successful recall and return in one or two days. |
+| Correct or Good | Quality 4. Remove one difficulty point. Start at one day, then six days, then multiply the last interval by ease and round up. |
+| Easy | Quality 5. As above, with one extra day on each of the first two intervals. |
+| Skip | Preserve the schedule and counters. An unseen question stays new. |
+
+Ease starts at 2.5. For quality *q* the adjustment is `0.1 − (5 − q) × (0.08 + (5 − q) × 0.02)`, bounded to 1.3–3 after addition. Intervals are capped at 365 days. Difficulty ranges from zero to five. Ratings remain separate from graded accuracy. Opening an available hint before submission is reported by the client for that question, including after navigating away within the mounted session. Unsubmitted hint state is lost on reload. Exam hints stay unavailable.
+
+A successful early repeat more than 24 hours before the next check or within 12 hours of the last attempt while still ahead of schedule counts as practice without increasing ease or the streak. A late review starts the new interval from the actual attempt. Two spaced successes mark Familiar, three Proficient and four or more with an interval of at least 21 days Mastered. Earlier attempts are Learning. Every stage can return for another check. These labels describe observed recall, with no guarantee of retention.
+
+### Queue, retries and access
+
+The security-invoker `learning_queue` view uses existing personal RLS. It excludes notes, archived reviewers and deleted questions. The client groups timestamps by device-local calendar midnights, including the entire current day and the next seven calendar days. Durations in the database use 24-hour units. Recommended sorts overdue before today, then unseen material. Higher difficulty breaks ties before the oldest date, notebook position and ID. Needs practice includes positive difficulty even before a due date, so filters can overlap. One session contains up to 100 distinct questions from one notebook.
+
+The session lock returns the stored outcome on retries. Independent sessions lock the same progress row before computing its next state. Grading, history, schedule and completion commit together. The result keeps the stage transition and next check as of that response. Later practice can change the live schedule. Personal owner-write grants remain in force. The helper has no database access, and the invoker RPCs retain the existing owner, suspension and maintenance rules. An administrator cannot read another learner’s queue.
+
+### Rollout
+
+The production ledger checked on 2026-12-15 includes `20261215000100`. The public frontend bundle still lacked Phase 7. Verify the queue, recorded response, resumed session and next date after the new frontend is approved and released.
+
+## Phase 8 learning analytics and achievements
+
+Migration [20261215000200_learning_analytics.sql](../supabase/migrations/20261215000200_learning_analytics.sql) adds indexed personal aggregates, a private award catalog and a unique award history. It requires Phase 7. Previously applied migration files stay unchanged.
+
+### What the numbers mean
+
+- `learning_report` runs with caller permissions and existing RLS. It accepts a 7, 28, 90, 365 day or all-time range, an optional reviewer UUID and a compact dashboard option. It returns grouped totals and bounded lists without answer payloads. The timeline shows up to eight completed sessions. The question list ranks up to eight by misses and Again ratings in range, with current difficulty as additional evidence.
+- A practice event is a retained answer with a grade or a recall rating, dated by its recorded timestamp. Repeated practice in a new session counts again. Interrupted sessions contribute saved responses. Login, skips and empty sessions add no study days. Graded accuracy divides correct answers by all graded answers. Ratings use a separate distribution. Missing grades leave a gap in the line. The trend compares the first and last graded buckets visible, in percentage points.
+- Phase 8 uses UTC midnight boundaries, including today, with Monday-start weeks. The range limits both streaks. Current streak is the consecutive run ending today or yesterday. Last seven days counts distinct study dates. Calendar and award day boundaries stay consistent across devices. The Phase 7 scheduling queue continues to use local dates for due reminders.
+- Completed session totals and elapsed seconds follow the completion date. Elapsed duration includes breaks and time away. A session containing only skips can finish but earns no study credit. Active mastery is a current snapshot across all dates. Archived reviewers retain historical activity and leave the active mastery ring. Folder and section comparisons follow current filing. Deleted questions lose their answer history through the existing foreign keys. Deleted reviewers leave the report. Earned awards remain until profile deletion.
+
+### Records and authorization
+
+The two public study RPC signatures remain unchanged. Their previous invoker bodies move into `knowit_private` with client execution revoked. The new fixed-search-path definer gateways check Auth identity, active status, workspace availability and the caller’s own reviewer or versioned session. They rely on the original grading, locking and retry behavior. Restrictive policies prevent direct client inserts and updates from substituting for recorded versioned sessions, their answers or scheduled mastery. Legacy unversioned sessions are excluded. Existing administrator MFA and personal data isolation apply. Administrative reports receive no new personal data.
+
+`my_milestones()` takes no arguments. PostgreSQL reconciles only the caller’s saved activity. First reviewers and bookmarks have insert or update triggers. Session completion, collection reads and the initial backfill evaluate eligibility. The private helper serializes evaluation per owner and inserts once per owner and code. The catalog and earned rows have RLS with no client grants. An earned date represents when the database recognized eligibility, including migration time for eligible history. Pre-upgrade evidence reflects the retained records from earlier owner-write policies.
+
+Thresholds live in `knowit_private.milestones`. Names, descriptions and original SVG object designs live in `web/src/insights/catalog.ts` and `Collectible.tsx`.
+
+| Group | Award criteria |
+| --- | --- |
+| Getting started | Create a reviewer, complete a session with practice, finish Smart Learn with an unassisted correct response or Good or Easy rating |
+| Learning | 50 responses, three reviewers practiced, five questions currently Mastered, three questions recalled without hints following two misses or Again ratings each |
+| Consistency | Seven distinct study dates, a completed session with at least five graded answers and no incorrect grades, ten repeat reviews on a later UTC day than the preceding practice of that question |
+| Exploration | Three modes practiced, one completed mode tutorial accompanied by a saved response in that mode, one bookmarked question |
+
+These are private personal records. Recall ratings remain self-assessed. Guide evidence combines the existing user-managed tutorial preference with actual mode participation. Spacing counts later-day returns and does not require a due deadline. Retained history is scanned for an individual learner during reconciliation. Measure that cost on large libraries before scaling up.
+
+### Rollout
+
+From the repository root, run `supabase migration list --remote` and `supabase db push --remote --dry-run`. The December 15 read-only check reported eight matching prior versions and only the Phase 8 SQL pending. Confirm that result again before a release. Obtain explicit approval before applying with `supabase db push --remote`. Check the remote ledger afterward and release the frontend separately. Use approved accounts for hosted checks of the schedule, aggregate totals, retry safety, cross-user isolation and simultaneous submissions. Keep the SQL fixtures in disposable local databases.

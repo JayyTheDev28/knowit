@@ -18,6 +18,8 @@ import './styles/landing.css'
 import './styles/journal-demo.css'
 import './styles/workbench.css'
 import './styles/study-desk.css'
+import './styles/learning.css'
+import './styles/insights.css'
 
 const router = createBrowserRouter([{
   path: '*',
